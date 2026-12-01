@@ -326,7 +326,9 @@ regulators; a supply-chain jobs announcement counting factory and office roles,
 which is a different number in a different place from the construction headcount
 a compound is sized against; an enterprise zone putting several projects into
 one local market on the same dates, so each compound is planned against a pool
-the others are bidding into.
+the others are bidding into; a rebrand reaching the part of a project that
+physically wears the name — hoarding, signage, cabin livery, induction packs,
+badges, permit headers — on accommodation that is hired rather than owned, mid-hire, across every live site at once.
 
 **This supersedes** the "never pitch, never name ETABLIX" rule in
 `business/marketing/linkedin-daily-comments.md`. That rule's reasoning — that a
