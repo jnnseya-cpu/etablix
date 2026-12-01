@@ -1417,7 +1417,7 @@ router.get("/portal/:token/files/:stored", (req, res) => {
     ...(e.checklist || []).flatMap((i) => i.files || []),
     ...(e.deliverables || []).flatMap((d) => d.files || []),
   ].find((f) => f.stored === stored);
-  const file = path.join(UPLOAD_DIR, stored);
+  const file = path.join(UPLOAD_DIR, path.basename(stored));
   if (!meta || !fs.existsSync(file)) return res.status(404).json({ error: "File not found." });
   res.download(file, meta.name);
 });

@@ -41,7 +41,7 @@ router.get("/:stored", (req, res) => {
     const found = a.files().find((d) => d.stored === stored);
     if (found) { meta = found; area = a; break; }
   }
-  const file = meta ? path.join(UPLOAD_DIR, stored) : null;
+  const file = meta ? path.join(UPLOAD_DIR, path.basename(stored)) : null;
   // A file whose owning record is not in this list is not downloadable,
   // which is the point: the URL is not the permission, the record is.
   if (!meta || !fs.existsSync(file)) {

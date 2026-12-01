@@ -56,7 +56,7 @@ router.post("/purge-demo-data", (req, res) => {
   try {
     for (const f of fs.readdirSync(UPLOAD_DIR)) {
       try {
-        fs.unlinkSync(path.join(UPLOAD_DIR, f));
+        fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(f)));
         files += 1;
       } catch {}
     }

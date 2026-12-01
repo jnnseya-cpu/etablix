@@ -180,6 +180,7 @@ console.log("\n=== the tests that read the pages are exempt BY NAME, with the re
     "deletion.test.mjs": "reads frontend/internal/js/commercial.js, the deletion UI",
     "delivery-models.test.mjs": "reads index.html for what Model C may not offer",
     "draft-shapes.e2e.mjs": "reads frontend/internal/js/signals-page.js, which renders the drafts",
+    "autofix.test.mjs": "names frontend/public/blog.html to prove the fixer's declaration covers it and not an unrelated module",
     "lock.test.mjs": "counts the frontend files that import /shared, which is one of the boundary facts it pins",
     "boundaries.test.mjs": "this file, which reads both sides in order to compare them",
   };

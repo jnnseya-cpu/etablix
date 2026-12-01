@@ -93,7 +93,7 @@ router.delete("/:id", requireAuth, requireRole(ROLES.ADMIN), (req, res) => {
   if (!lead) return res.status(404).json({ error: "Enquiry not found." });
   for (const doc of lead.documents || []) {
     try {
-      fs.unlinkSync(path.join(UPLOAD_DIR, doc.stored));
+      fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(doc.stored)));
     } catch {}
   }
   res.json({ deleted: true, id: lead.id });

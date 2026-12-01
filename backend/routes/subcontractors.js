@@ -234,7 +234,7 @@ router.get("/portal/:token/engagements/:eid/files/:stored", (req, res) => {
   if (engagement.ndaRequired && !engagement.nda) return res.status(403).send("Accept the confidentiality undertaking first.");
   const doc = (engagement.documents || []).find((d) => d.stored === req.params.stored);
   if (!doc) return res.status(404).send("Not found.");
-  res.download(path.join(UPLOAD_DIR, doc.stored), doc.name);
+  res.download(path.join(UPLOAD_DIR, path.basename(doc.stored)), doc.name);
 });
 
 /** POST .../engagements/:eid/quote — public: submit the priced return (multipart). */
@@ -553,7 +553,7 @@ router.delete("/:id", requireAuth, requireRole(ROLES.ADMIN), (req, res) => {
   if (!application) return res.status(404).json({ error: "Application not found." });
   for (const doc of application.documents || []) {
     try {
-      fs.unlinkSync(path.join(UPLOAD_DIR, doc.stored));
+      fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(doc.stored)));
     } catch {}
   }
   res.json({ deleted: true, id: application.id });
@@ -586,7 +586,7 @@ router.post("/broadcast", requireAuth, acceptDocuments, async (req, res) => {
 
   const attachments = (req.files || []).map((f) => ({
     filename: f.originalname,
-    path: path.join(UPLOAD_DIR, f.filename),
+    path: path.join(UPLOAD_DIR, path.basename(f.filename)),
   }));
 
   let sent = 0;

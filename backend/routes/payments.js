@@ -241,7 +241,7 @@ router.delete("/:id", requireAuth, requireRole(ROLES.ADMIN), (req, res) => {
   if (!payApp) return res.status(404).json({ error: "Application not found." });
   for (const doc of payApp.documents || []) {
     try {
-      fs.unlinkSync(path.join(UPLOAD_DIR, doc.stored));
+      fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(doc.stored)));
     } catch {}
   }
   res.json({ deleted: true, id: payApp.id });
