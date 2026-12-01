@@ -73,12 +73,50 @@ const files = [
   // receives is a guard that reports success while the error goes out the door.
   path.join(ROOT, "backend/lib/comms.js"),
   path.join(ROOT, "backend/lib/catalog.js"),
+  // AND shared/, WHICH IS THE WORST PLACE TO HAVE MISSED.
+  //
+  // On 27 November this list gained the email templates, because a supplier
+  // had copied "part of Groupe Nseya" out of our own banner. It still did not
+  // read shared/constants.js, where COMPANY.group said "A Groupe Nseya
+  // company" until 1 December — the endorsement form, in the one file served
+  // to the browser AND imported by ai.js and comms.js. Nothing rendered it, so
+  // it was a loaded gun rather than a live error, and a loaded gun is what
+  // this guard is for.
+  ...walk(path.join(ROOT, "shared"), []),
   path.join(ROOT, "CLAUDE.md"),
   path.join(ROOT, "README.md"),
 ].filter((f) => fs.existsSync(f));
 
 const rel = (f) => path.relative(ROOT, f);
 const text = (f) => fs.readFileSync(f, "utf8");
+
+/**
+ * WHAT A READER ACTUALLY RECEIVES, which in a source file is not the comments.
+ *
+ * THIS IS THE THIRD TIME IN A WEEK a guard has failed on its own explanation.
+ * deploy.test demanded --pull on a `docker build` written inside a comment.
+ * The banner assertion below failed on the comment describing why the banner
+ * changed. And this scan then failed on the comment in shared/constants.js
+ * recording that COMPANY.group used to say the forbidden form.
+ *
+ * Each time the workaround was local. The cause is general: these rules are
+ * about what reaches a customer, and a comment in a .js file reaches nobody.
+ * A guard that fails on the prose explaining it is a guard somebody deletes
+ * rather than fixes, and it had earned three patches instead of one.
+ *
+ * Comments are stripped from SOURCE only. A .md or .html file is prose a
+ * reader sees, "//" appears inside every URL in one, and those files keep the
+ * named-exemption list above — which is the right instrument for a document
+ * that must quote an error in order to correct it.
+ */
+const SOURCE = /\.(js|mjs|cjs)$/;
+const readable = (f) => {
+  const raw = text(f);
+  if (!SOURCE.test(f)) return raw;
+  return raw
+    .replace(/\/\*[\s\S]*?\*\//g, " ")   // block comments
+    .replace(/^[ \t]*\/\/.*$/gm, " ");      // whole-line line comments
+};
 
 console.log(`\n=== the endorsement form appears nowhere that a reader sees ===\n`);
 ok(files.length > 50, `${files.length} published pages and outbound documents read`, files.length);
@@ -87,7 +125,7 @@ ok(files.length > 50, `${files.length} published pages and outbound documents re
   // "a <anything Nseya> company" — the structure, in any word order or spelling.
   const PARENT = /a\s+(?:the\s+)?(?:Groupe|Group)?\s*Nseya\s*(?:Groupe|Group)?[^.<\n]{0,40}?\bcompany\b/i;
   const offenders = files
-    .filter((f) => PARENT.test(text(f)))
+    .filter((f) => PARENT.test(readable(f)))
     .map(rel)
     .filter((f) => !(f in EXPLAINS_THE_ERROR));
   ok(offenders.length === 0,
@@ -98,7 +136,7 @@ ok(files.length > 50, `${files.length} published pages and outbound documents re
   // The reversed order, which is how a fourth and fifth name appeared.
   const REVERSED = /Nseya\s+Groupe?\b/i;
   const offenders = files
-    .filter((f) => REVERSED.test(text(f)))
+    .filter((f) => REVERSED.test(readable(f)))
     .map(rel)
     .filter((f) => !(f in EXPLAINS_THE_ERROR));
   ok(offenders.length === 0,
@@ -108,7 +146,7 @@ ok(files.length > 50, `${files.length} published pages and outbound documents re
 
 console.log("\n=== the files that quote the error are named, with the reason ===\n");
 {
-  const quoting = files.filter((f) => /Nseya\s+Groupe?\b|a\s+Nseya[^.<\n]{0,40}company/i.test(text(f))).map(rel);
+  const quoting = files.filter((f) => /Nseya\s+Groupe?\b|a\s+Nseya[^.<\n]{0,40}company/i.test(readable(f))).map(rel);
   const unnamed = quoting.filter((f) => !(f in EXPLAINS_THE_ERROR));
   ok(unnamed.length === 0, "nothing quotes a forbidden form without being on the list", unnamed);
   for (const [f, why] of Object.entries(EXPLAINS_THE_ERROR)) {
@@ -175,6 +213,24 @@ console.log("\n=== and the strapline takes the reader to the group, on every pag
      titles.length);
 }
 
+console.log("\n=== the canonical company object carries the strapline, not the endorsement ===\n");
+{
+  // COMPANY is the one definition of the company that both sides import. If
+  // the strapline is wrong here it is wrong everywhere that ever asks for it,
+  // and four backend modules ask.
+  const { COMPANY } = await import("../../shared/constants.js");
+  ok(COMPANY.group === "a Groupe Nseya brand",
+     'COMPANY.group is "a Groupe Nseya brand" — the approved strapline, lower-case article, the word "brand" and not "company"',
+     COMPANY.group);
+  ok(!/\bcompany\b/i.test(COMPANY.group),
+     "and it does not contain the word company in any form, because that asserts a parent entity above a single registered company");
+  ok(!/Nseya\s+Groupe?\b/i.test(COMPANY.group),
+     'and the word order is "Groupe Nseya", matching the registered office at Groupe Nseya House');
+  ok(COMPANY.name === "ETABLIX" && /15405437/.test(JSON.stringify(COMPANY)) === false,
+     "COMPANY holds the trading name and NOT the company number — the number belongs in a signature block and a privacy notice, and an object imported by a browser page is neither",
+     COMPANY.name);
+}
+
 console.log("\n=== the outbound signature block carries the legal entity, not the brand ===\n");
 {
   // THE RULE: anything with a signature block carries "ETABLIX, part of JNN
@@ -189,12 +245,9 @@ console.log("\n=== the outbound signature block carries the legal entity, not th
   ok(blocks >= 2,
      `both signature blocks carry it, not one — a plain-text footer that differs from the HTML footer is two companies to a reader who sees both (found ${blocks})`,
      blocks);
-  // CODE LINES ONLY. The comment above the signature block quotes the old
-  // banner in order to explain why it changed, and a guard that fails on the
-  // explanation of its own rule is a guard somebody deletes rather than fixes.
-  // This is the second one this week: deploy.test read `docker build` out of a
-  // comment and demanded --pull on it.
-  const commsCode = comms.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
+  // readable() strips the comments, including the one above the signature
+  // block that quotes the old banner in order to explain why it changed.
+  const commsCode = readable(path.join(ROOT, "backend/lib/comms.js"));
   ok(!/PART OF GROUPE NSEYA/i.test(commsCode),
      'AND THE BANNER NO LONGER SAYS "PART OF GROUPE NSEYA" — that is the endorsement form, asserting a parent entity above a single registered company, and it was live in every email for two days after the website was corrected');
   ok(/Groupe Nseya House/.test(comms),

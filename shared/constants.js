@@ -5,7 +5,19 @@
 
 export const COMPANY = {
   name: "ETABLIX",
-  group: "A Groupe Nseya company",
+  // "a Groupe Nseya BRAND", never "company", in any word order. There is one
+  // legal entity — JNN GLOBAL LTD, company 15405437 — with no group, no
+  // holding company and no subsidiary above it, so "company" asserts a parent
+  // that a procurement officer will not find at Companies House.
+  //
+  // THIS WAS THE THIRD SURFACE THE ENDORSEMENT FORM SURVIVED ON. It came off
+  // 45 published pages on 25 November and off every outbound email template on
+  // 27 November, and sat here until 1 December — in the one file that is BOTH
+  // served to the browser at /shared AND imported by ai.js, comms.js,
+  // signals/parse.js and routes/docs.js. Nothing rendered it, which is the
+  // only reason it was not live: the next person wanting the strapline reaches
+  // for COMPANY.group and ships it into an agent brief or an email signature.
+  group: "a Groupe Nseya brand",
   strapline: "Integrated Site Services",
   tagline: "One site. One accountable operating system.",
   email: "contact@etablix.com",

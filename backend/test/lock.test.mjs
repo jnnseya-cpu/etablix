@@ -196,9 +196,36 @@ const { HYPOTHESIS_FIELDS, CONTROL_METHODS, CAUSAL_METHODS, GUARDRAIL_KINDS } = 
 const { MINIMUM_PROFILE, BASELINE_SOURCES, MODES, RELEASE_GATES, HARD_RELEASE_GATE } = await import("../lib/trendintel/installation.js");
 const { OBSERVATION_FIELDS } = await import("../lib/trendintel/observations.js");
 
+import { readdirSync as _rd, readFileSync as _rf } from "node:fs";
+import { fileURLToPath as _fu } from "node:url";
+import path$ from "node:path";
+const REPO = path$.resolve(path$.dirname(_fu(import.meta.url)), "..", "..");
+const SHARED_MODULES = _rd(path$.join(REPO, "shared")).filter((f) => f.endsWith(".js")).sort();
+const walkFE = (d, o = []) => {
+  for (const e of _rd(d, { withFileTypes: true })) {
+    const f = path$.join(d, e.name);
+    e.isDirectory() ? walkFE(f, o) : /\.(js|html)$/.test(e.name) && o.push(f);
+  }
+  return o;
+};
+const SHARED_CONSUMERS = walkFE(path$.join(REPO, "frontend")).filter((f) => /["']\/shared\//.test(_rf(f, "utf8"))).length;
+const { COMPANY: COMPANY$ } = await import("../../shared/constants.js");
+const COMPANY_GROUP = COMPANY$.group;
+
 const ids = (list, key = "id") => list.map((x) => (typeof x === "string" ? x : x[key])).join(",");
 
 const LOCKS = [
+  // THE THREE-WAY BOUNDARY, 1 December 2026. backend, frontend and shared are
+  // separate and were already separate; what was missing was anything that
+  // said so. shared/ holds exactly three modules, every one of them
+  // browser-safe, and four frontend files reach it through one express.static
+  // mount. Those three numbers moving is a change to the architecture, which
+  // is allowed, and a change nobody noticed, which is not.
+  ["shared/ module count", String(SHARED_MODULES.length), "3"],
+  ["shared/ modules", SHARED_MODULES.join(","), "constants.js,servicecodes.js,validation.js"],
+  ["frontend files importing /shared", String(SHARED_CONSUMERS), "4"],
+  ["COMPANY.group, the strapline both sides import", COMPANY_GROUP, "a Groupe Nseya brand"],
+
   // THREE RULES WERE ADDED ON 27 NOVEMBER 2026, DELIBERATELY, and this lock is
   // the record of that decision rather than an obstacle to it. A supplier had
   // replied to an approval email expecting to agree payment terms with
