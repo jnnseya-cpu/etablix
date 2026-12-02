@@ -226,6 +226,11 @@ const LOCKS = [
   ["frontend files importing /shared", String(SHARED_CONSUMERS), "4"],
   ["COMPANY.group, the strapline both sides import", COMPANY_GROUP, "a Groupe Nseya brand"],
 
+  // AND A TENTH ON 2 DECEMBER 2026, after a draft safety line — "one policy
+  // across all ETABLIX sites, and for every subcontractor we appoint" — passed
+  // this guard clean. Nothing covered site control at all, and holds-contracts
+  // only matched the clause the other way round.
+  //
   // THREE RULES WERE ADDED ON 27 NOVEMBER 2026, DELIBERATELY, and this lock is
   // the record of that decision rather than an obstacle to it. A supplier had
   // replied to an approval email expecting to agree payment terms with
@@ -234,7 +239,7 @@ const LOCKS = [
   // guard: the original rules looked for a verb with "the suppliers" after it,
   // and a purchase order is a noun.
   ["the position refusals", ids(POSITION_RULES),
-   "cdm,cdm-duty,self-delivery,own-plant,holds-contracts,issues-order,issues-payment-notice,pays-the-supplier,holds-money"],
+   "cdm,cdm-duty,self-delivery,own-plant,holds-contracts,issues-order,issues-payment-notice,pays-the-supplier,controls-the-site,holds-money"],
   ["the bid programme's ten activities", ids(ACTIVITIES),
    "enquiries,returns,surveys,clarifications,design,estimate,review,settlement,signature,internal"],
   ["and its nine ordering constraints", ORDER.map((o) => `${o[0]}>${o[1]}`).join(","),

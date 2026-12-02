@@ -98,7 +98,12 @@ const RULES = [
   {
     id: "holds-contracts",
     label: "ETABLIX holding the supplier contracts",
-    predicate: /\b(?:will|shall|we)\b[^.;]{0,40}\b(?:contract|engage|appoint|employ)\b[^.;]{0,25}\b(?:the\s+)?(?:suppliers?|subcontractors?|supply chain)\b/i,
+    // BOTH WORD ORDERS. This matched only "we will appoint the subcontractors"
+    // and missed "every subcontractor we appoint", which is the same claim with
+    // the clause reversed and is how a person actually writes it in a policy
+    // line. A draft saying "one policy for every subcontractor we appoint"
+    // passed this guard clean on 2 December 2026.
+    predicate: /\b(?:will|shall|we)\b[^.;]{0,40}\b(?:contract|engage|appoint|employ)\b[^.;]{0,25}\b(?:the\s+)?(?:suppliers?|subcontractors?|supply chain)\b|\b(?:suppliers?|subcontractors?|supply chain)\b[^.;]{0,20}\b(?:we|ETABLIX)\s+(?:contract|engage|appoint|employ)s?\b/i,
     why: "Under Advisory and Management Integrator the client holds every supplier contract. The policy in force insures a consultant and does not respond to holding works contracts.",
   },
   // THE OPERATIONAL FORMS, WHICH THE TWO RULES AROUND THEM MISSED.
@@ -158,6 +163,25 @@ const RULES = [
     label: "a first-person commitment to pay the supplier",
     predicate: /(?![^.;]*\bclient\b)\b(?:we|ETABLIX)\b[^.;]{0,24}\b(?:intend to pay|will pay|shall pay|make payment|remit)\b/i,
     why: "\u201cYou hold every supplier contract; we never hold your money.\u201d A sum we commit to paying is money we are holding.",
+  },
+  // NOTHING COVERED SITE CONTROL, and it is the claim a safety policy reaches
+  // for first. "Our sites", "all ETABLIX sites", "one policy across our
+  // sites" — each asserts that this company is the one in control of a
+  // construction site, which is the Principal Contractor's position under
+  // CDM 2015 and the thing the company's own health and safety policy
+  // expressly disclaims: it says "comply with the rules of every site WE
+  // ENTER, and with the instructions of the contractor in control of it".
+  //
+  // So this fires on possession and on control, and NOT on presence. "Every
+  // site we enter", "any site or premises", "on a client's site" are the
+  // correct forms and have to stay sayable, or the policy that gets this
+  // right would fail the guard that is supposed to protect it.
+  {
+    id: "controls-the-site",
+    standalone: true,
+    label: "a construction site held as ours to control",
+    predicate: /(?![^.;]*\b(?:enter|client'?s?|contractor in control|visit)\b)\b(?:our|ETABLIX)\s+(?:sites?|compounds?|projects?\s+sites?)\b|\b(?:sites?|compounds?)\s+(?:we|ETABLIX)\s+(?:run|operate|control|manage)s?\b/i,
+    why: "ETABLIX does not control a construction site. A contractor is in control of every site it enters, and the company's own policy says so. Claiming the site claims the Principal Contractor's position with it.",
   },
   {
     id: "holds-money",
@@ -255,6 +279,9 @@ export const MODEL_C_RULES = Object.freeze([
   "issues-order",
   "issues-payment-notice",
   "pays-the-supplier",
+  // Under Model C the company IS prime for the site-services system, so a
+  // compound held as ours is accurate there and nowhere else.
+  "controls-the-site",
 ]);
 
 export { RULES as POSITION_RULES };

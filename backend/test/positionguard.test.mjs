@@ -91,7 +91,53 @@ console.log("\n=== shape ===\n");
      "one finding per rule, with the occurrences counted — three sentences are one problem", { f: r.findings.length, o: r.occurrences });
   ok(r.findings[0].sentence.length <= 180, "the quoted sentence is trimmed for a note");
 }
-ok(POSITION_RULES.length === 9, "nine rules across the three refusals", POSITION_RULES.map((r) => r.id));
+ok(POSITION_RULES.length === 10, "ten rules across the three refusals", POSITION_RULES.map((r) => r.id));
+
+console.log("\n=== THE SITE, AND THE CLAUSE WRITTEN THE OTHER WAY ROUND ===\n");
+//
+// A draft safety line on 2 December 2026 read: "Everyone who works on, visits
+// or lives next to OUR SITES goes home unharmed. One policy across all ETABLIX
+// SITES, and for every SUBCONTRACTOR WE APPOINT." It passed this guard clean
+// and it contradicts the company's own health and safety policy, which says
+// "comply with the rules of every site WE ENTER, and with the instructions of
+// THE CONTRACTOR IN CONTROL OF IT".
+//
+// Two separate failures. Nothing covered site control at all — the claim a
+// safety policy reaches for first. And holds-contracts matched only
+// "we will appoint the subcontractors", not the reversed clause that is how
+// anybody actually writes it in a sentence.
+{
+  const fires = (text, rule) => {
+    const r = checkPosition(text);
+    return !r.ok && r.findings.some((f) => f.rule === rule);
+  };
+  ok(fires("Everyone who works on or lives next to our sites goes home unharmed.", "controls-the-site"),
+     'OUR SITES — ETABLIX controls no construction site. A contractor is in control of every site it enters, and claiming the site claims the Principal Contractor position with it');
+  ok(fires("One policy across all ETABLIX sites.", "controls-the-site"),
+     "and a policy imposed across ETABLIX sites is the same claim with a policy attached to it");
+  ok(fires("The compounds we operate are inducted weekly.", "controls-the-site"),
+     "as is a compound we operate");
+  ok(fires("One policy for every subcontractor we appoint.", "holds-contracts"),
+     "EVERY SUBCONTRACTOR WE APPOINT — the same claim as 'we appoint the subcontractors', with the clause reversed, which is how a person writes it");
+  ok(fires("We will appoint the subcontractors for the compound.", "holds-contracts"),
+     "and the original word order still fires, so widening the rule did not narrow it");
+
+  // THE COMPANY'S OWN POLICY HAS TO PASS ITS OWN GUARD.
+  for (const [what, text] of [
+    ["the policy's site clause", "Comply with the rules of every site we enter, and with the instructions of the contractor in control of it."],
+    ["the policy's scope line", "Every person working for or on behalf of ETABLIX, on any site or premises."],
+    ["attending a client's site", "We attend the client site and report to the contractor in control of it."],
+    ["the denial itself", "ETABLIX does not control the site and the client holds every supplier contract."],
+  ]) ok(checkPosition(text).ok,
+       `and "${what}" still passes — the policy that gets this right must not fail the guard protecting it`);
+
+  // The real H&S policy, read from the builder that produces it.
+  const hs = readFileSync(new URL("../../business/policies/build-health-safety.cjs", import.meta.url), "utf8");
+  ok(/every site we enter/i.test(hs) && /contractor in control/i.test(hs),
+     "the health and safety policy still says it enters sites others control, which is the sentence the draft would have overwritten");
+  ok(/transfers a client'?s? or a contractor'?s? own statutory duties/i.test(hs),
+     "and still states that nothing it issues transfers a client's or a contractor's statutory duties to ETABLIX");
+}
 
 console.log("\n=== THE OPERATIONAL FORMS, WHICH SHIPPED PAST THIS GUARD ===\n");
 //
