@@ -328,7 +328,11 @@ a compound is sized against; an enterprise zone putting several projects into
 one local market on the same dates, so each compound is planned against a pool
 the others are bidding into; a rebrand reaching the part of a project that
 physically wears the name — hoarding, signage, cabin livery, induction packs,
-badges, permit headers — on accommodation that is hired rather than owned, mid-hire, across every live site at once.
+badges, permit headers — on accommodation that is hired rather than owned, mid-hire, across every live site at once; the compound carrying a consent of
+its own, or a condition discharged separately from the permission everybody is
+waiting for, so it can be the thing that holds up mobilisation after the main
+consent lands — which is a programme point and not the two-regimes
+specification point already used on the cross-border link above.
 
 **This supersedes** the "never pitch, never name ETABLIX" rule in
 `business/marketing/linkedin-daily-comments.md`. That rule's reasoning — that a
