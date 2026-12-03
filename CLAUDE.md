@@ -332,7 +332,11 @@ badges, permit headers — on accommodation that is hired rather than owned, mid
 its own, or a condition discharged separately from the permission everybody is
 waiting for, so it can be the thing that holds up mobilisation after the main
 consent lands — which is a programme point and not the two-regimes
-specification point already used on the cross-border link above.
+specification point already used on the cross-border link above; the security
+specification changing CATEGORY rather than degree when the long-lead plant
+arrives, because the exposure stops being a replacement cost and becomes months
+of manufacture, and that step falls mid-programme rather than when the compound
+is first built.
 
 **This supersedes** the "never pitch, never name ETABLIX" rule in
 `business/marketing/linkedin-daily-comments.md`. That rule's reasoning — that a
