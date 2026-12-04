@@ -22,13 +22,13 @@ import { collection, insert, update } from "../store.js";
 import { politeFetch } from "./fetch.js";
 import { publishedContact, scrub, isRoleAddress } from "./contact.js";
 import { embeddedPass } from "../trendintel/platform.js";
-import { TRIGGERS, SECTORS, SECTOR_LABEL, sources, sourcesFile, seedStatus, fingerprint, score, extract, classify, stage, STAGE_LABEL, OPEN_TRIGGERS, CONFIRMED_TRIGGERS, namedOrgs, extractDeadline, resolveUrl, WORKS, hasWorks, NOT_OURS, notOurs, nextLink, noticeTargets } from "./parse.js";
+import { TRIGGERS, SECTORS, SECTOR_LABEL, sources, sourcesFile, seedStatus, fingerprint, score, extract, classify, stage, STAGE_LABEL, OPEN_TRIGGERS, CONFIRMED_TRIGGERS, namedOrgs, extractDeadline, resolveUrl, WORKS, hasWorks, NOT_OURS, notOurs, CONTRACT_SCOPE, isContractScope, huntOf, nextLink, noticeTargets } from "./parse.js";
 
 // Re-exported so every caller keeps one import, and so the split between what
 // needs the database and what does not stays an implementation detail.
 export { TRIGGERS, SECTORS, SECTOR_LABEL, sources, sourcesFile, seedStatus, fingerprint, score, extract, classify,
          stage, STAGE_LABEL, OPEN_TRIGGERS, CONFIRMED_TRIGGERS, namedOrgs, extractDeadline, resolveUrl,
-         WORKS, hasWorks, NOT_OURS, notOurs, nextLink, noticeTargets };
+         WORKS, hasWorks, NOT_OURS, notOurs, CONTRACT_SCOPE, isContractScope, huntOf, nextLink, noticeTargets };
 
 
 /**
@@ -246,7 +246,24 @@ export async function sweep({ minScore = 3, enrich = true } = {}) {
        */
       if (notOurs(text)) { out.notOurs++; continue; }
 
-      if (src.requireSector && !sectors.length && !src.sector) { out.offSector++; continue; }
+      /**
+       * THE SECTOR GATE, AND THE ONE THING THAT GETS PAST IT.
+       *
+       * A notice buying site welfare, cabins or a construction compound is a
+       * contract this company could bid, whoever the buyer is. Vico Homes'
+       * "Site Cabins and Welfare Services" matched no sector — a social
+       * landlord in Wakefield is in none of the six, correctly — and the gate
+       * was right to refuse it for the DEMAND hunt and wrong to lose it
+       * altogether.
+       *
+       * isContractScope() is narrow enough to carry that alone: every pattern
+       * in it is anchored to a site or to construction, so it admits a welfare
+       * compound and not a homelessness duty under Part 7 of the Housing Act
+       * 1996. notOurs() ran first and still refuses, so this readmits nothing
+       * that was already excluded.
+       */
+      const contractScope = isContractScope(text);
+      if (src.requireSector && !sectors.length && !src.sector && !contractScope) { out.offSector++; continue; }
 
       /**
        * AND IS THERE ANYTHING TO BUILD?
@@ -262,7 +279,10 @@ export async function sweep({ minScore = 3, enrich = true } = {}) {
        * editor has already asked that question; on a portal, which publishes
        * every framework call-off a site makes, nobody has.
        */
-      if (src.requireWorks && !hasWorks(text)) { out.noWorks++; continue; }
+      // The same carve-out, for the same reason: "site management services"
+      // names the scope and says nothing about construction, so the works gate
+      // would lose it while the scope gate is exactly what qualifies it.
+      if (src.requireWorks && !hasWorks(text) && !contractScope) { out.noWorks++; continue; }
       if (where === "open" && deadline && deadline.at < Date.now() - 86400000) { out.expired = (out.expired || 0) + 1; continue; }
 
       /**
@@ -295,6 +315,11 @@ export async function sweep({ minScore = 3, enrich = true } = {}) {
       }
 
       const result = queue({
+        // ONE QUEUE, TWO CLASSES. A second queue is how a reading list dies,
+        // so the hunt is a field on the existing row: "contract" for a notice
+        // buying what this company sells, "demand" for a project that will
+        // need a temporary estate. They share a sweep, a fetcher and a row.
+        hunt: contractScope ? "contract" : "demand",
         sourceId: src.id, sourceName: src.name || src.id,
         org: src.org || src.name || "", title: item.title, summary: item.summary,
         url: item.url, publishedAt: item.publishedAt, triggers, score: n,

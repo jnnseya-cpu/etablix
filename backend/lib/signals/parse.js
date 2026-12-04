@@ -797,6 +797,75 @@ export const WORKS = [
  * to save a little noise, which is the wrong trade. These are the categories
  * that cannot be ours under any reading.
  */
+/**
+ * THE CONTRACT HUNT: a notice that is buying what this company sells.
+ *
+ * TWO DIFFERENT HUNTS SHARE THESE FEEDS. The demand hunt looks for a PROJECT
+ * that will need a temporary estate, which is why it is gated on sector and on
+ * whether there is anything to build. The contract hunt looks for a CONTRACT
+ * already out to tender for welfare, cabins, site accommodation or site
+ * establishment — work ETABLIX could bid or support.
+ *
+ * Vico Homes' "Site Cabins and Welfare Services" is the case that proved the
+ * difference. Run through the demand classifier it scores hasWorks TRUE and
+ * notOurs FALSE and then dies on sectors: [] — a social landlord in Wakefield
+ * is in none of the six sectors, correctly, because there is no transmission
+ * project behind it. The demand gate was right and the notice was still one to
+ * read.
+ *
+ * SO THE SCOPE IS THE GATE. These patterns are the only thing admitting a
+ * notice that matches no sector, so they carry the whole weight and are
+ * deliberately narrow: every one of them is anchored to a site or to
+ * construction. That is the lesson the WORKS list already learned the
+ * expensive way — bare "accommodation" is how a staff travel contract reached
+ * the queue as though it were a worker village — and it matters more here,
+ * because in the public sector "accommodation" overwhelmingly means housing,
+ * supported living or asylum placement, none of which is a construction site.
+ *
+ * NOT_OURS still applies and is checked first, so nothing in this list can
+ * readmit a travel booking or a social care placement.
+ */
+export const CONTRACT_SCOPE = [
+  // The scope named outright, with "site" in front of it.
+  /\bsite (cabins?|welfare|accommodation|establishment|set[- ]?up|compounds?|security|canteen|catering|logistics)\b/i,
+  /\b(construction|project) (compounds?|welfare|accommodation)\b/i,
+
+  // Welfare and cabins, where the noun itself says temporary site estate.
+  /\b(welfare (units?|facilit\w+|cabins?|blocks?)|portable (cabins?|buildings?|accommodation)|modular (cabins?|accommodation)|site offices?)\b/i,
+  /\b(anti[- ]?vandal|jackleg|towable welfare)\b/i,
+
+  // "Temporary accommodation" is the dangerous one: in a council's hands it is
+  // homelessness duty under Part 7 of the Housing Act 1996. It only counts
+  // with construction or a workforce attached to it.
+  /\btemporary accommodation\b[^.]{0,40}\b(construction|site|works|contractor|workforce|operatives?)\b/i,
+  /\b(construction|site|works|contractor)\b[^.]{0,40}\btemporary accommodation\b/i,
+  /\bworkforce accommodation\b/i,
+
+  // Catering and waste, only where something says it is on a site.
+  /\b(canteen|catering|mess (room|facilit\w+))\b[^.]{0,40}\b(site|construction|compound|operatives?)\b/i,
+  /\b(site|construction|compound)\b[^.]{0,40}\b(waste (management|removal|collection)|skip hire|welfare)\b/i,
+];
+
+/**
+ * Is this notice buying what this company sells?
+ *
+ * Used ONLY to let a notice past the sector gate. It never admits anything
+ * NOT_OURS already refused, and it never raises a score.
+ */
+export function isContractScope(text) {
+  const t = String(text || "");
+  if (!t) return false;
+  return CONTRACT_SCOPE.some((p) => p.test(t));
+}
+
+/**
+ * Which hunt a queued row belongs to. One queue, two classes — a second queue
+ * is how a reading list dies, and these share a sweep, a fetcher and a row.
+ */
+export function huntOf(text) {
+  return isContractScope(text) ? "contract" : "demand";
+}
+
 export const NOT_OURS = [
   /\b(travel|flight|hotel|taxi|car hire|vehicle hire|fleet) (booking|management|services?|arrangements?)\b/i,
   /\b(accommodation|travel) booking\b/i,

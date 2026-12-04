@@ -160,7 +160,10 @@
     "org": "",
     "url": "https://www.find-tender.service.gov.uk/api/1.0/ocdsReleasePackages?updatedFrom={{date:-7}}T00:00:00&limit=100",
     "verify": "THE SINGLE MOST VALUABLE SOURCE IN THIS FILE, and the least certain. Find a Tender is the UK's statutory notice service above threshold — every grid, rail and major civils award notice appears here with the winner named, the value stated and the contract period given, and the trade press covers perhaps one in twenty. It publishes OCDS release packages, which the sweep now reads natively (extractJson). WHAT IS CONFIRMED: the service exists and publishes an OCDS API. WHAT IS NOT: this exact path, the parameter names, whether a window is mandatory and whether the limit parameter is called limit. Run the check tool and read the error body — these APIs say what they wanted. If it answers 400, try dropping the parameters; if it answers 404, the version in the path has moved.",
-    "enabled": false
+    "enabled": true,
+    "requireSector": true,
+    "requireWorks": true,
+    "gating": "ENABLED 4 DECEMBER 2026, WITH BOTH GATES ON. A notice portal without a sector filter is not a source, it is a flood: the first live run read 100 and would have queued 70, including pricing agreements for cough assist therapy devices. requireSector and requireWorks were UNDEFINED on this entry, so enabling it alone would have done exactly that. The contract-scope carve-out in sweep() is the one thing that gets past them, and it is narrow enough to admit a welfare compound and not a homelessness duty."
   },
   {
     "id": "contracts-finder",
@@ -178,7 +181,10 @@
     "org": "",
     "url": "https://www.publiccontractsscotland.gov.uk/",
     "verify": "Scotland runs its own portal and the Scottish transmission schemes — SSEN's ASTI programme, the pumped storage schemes, the 400kV reinforcements — are procured through it. It publishes an RSS notice search; the exact address is NOT confirmed, so this points at the root and the check tool will read the site's own declared feeds. If it declares none, open the notice search in a browser, filter to the categories we want, and paste the RSS address the page offers.",
-    "enabled": false
+    "enabled": true,
+    "requireSector": true,
+    "requireWorks": true,
+    "gating": "ENABLED 4 DECEMBER 2026, WITH BOTH GATES ON. A notice portal without a sector filter is not a source, it is a flood: the first live run read 100 and would have queued 70, including pricing agreements for cough assist therapy devices. requireSector and requireWorks were UNDEFINED on this entry, so enabling it alone would have done exactly that. The contract-scope carve-out in sweep() is the one thing that gets past them, and it is narrow enough to admit a welfare compound and not a homelessness duty."
   },
   {
     "id": "sell2wales",
@@ -187,7 +193,10 @@
     "org": "",
     "url": "https://www.sell2wales.gov.wales/",
     "verify": "Wales runs its own portal on the same platform as Public Contracts Scotland. Worth having for its own sake and because the Wales–Ireland interconnector work and the National Grid substation packages in mid and north Wales are notified here. Same treatment: root, then the declared feed.",
-    "enabled": false
+    "enabled": true,
+    "requireSector": true,
+    "requireWorks": true,
+    "gating": "ENABLED 4 DECEMBER 2026, WITH BOTH GATES ON. A notice portal without a sector filter is not a source, it is a flood: the first live run read 100 and would have queued 70, including pricing agreements for cough assist therapy devices. requireSector and requireWorks were UNDEFINED on this entry, so enabling it alone would have done exactly that. The contract-scope carve-out in sweep() is the one thing that gets past them, and it is narrow enough to admit a welfare compound and not a homelessness duty."
   },
   {
     "id": "etenders-ireland",
