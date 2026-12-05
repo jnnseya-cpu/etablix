@@ -292,7 +292,8 @@
       "/Search/Search_Switch.aspx?Opt=RSS"
     ],
     "requireWorks": true,
-    "siteUrl": "https://www.publiccontractsscotland.gov.uk/"
+    "siteUrl": "https://www.publiccontractsscotland.gov.uk/",
+    "gating": "NOT ENABLED, 5 December 2026. Same reason, one step earlier: unreachable from this container on 19 October and again today, which is outbound access and not the site. It needs a reachable machine, then a feed path, before the flag is worth setting."
   },
   {
     "id": "sell2wales",
@@ -316,7 +317,8 @@
       "/rss.xml"
     ],
     "requireWorks": true,
-    "siteUrl": "https://www.sell2wales.gov.wales/"
+    "siteUrl": "https://www.sell2wales.gov.wales/",
+    "gating": "NOT ENABLED, 5 December 2026. The contract hunt makes this portal worth reading — a Welsh welfare contract matches no sector and is still one to bid — but the URL here is the landing page and this entry already records that it parsed to nothing on 19 October. Enabling a source that cannot parse is how a dead feed becomes indistinguishable from a quiet market. It needs the RSS address its notice search offers once a search is run, filtered to our categories, pasted here. Ten minutes on a machine that can reach it."
   },
   {
     "id": "etenders-ireland",

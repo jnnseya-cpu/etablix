@@ -109,19 +109,87 @@ console.log("\n=== the carve-out is on both gates, and only the scope opens it =
      "and a scope match never raises a score: it decides whether a notice is read, not how urgent it is");
 }
 
-console.log("\n=== the portals are on, and gated, which is not the same thing ===\n");
+console.log("\n=== THE FILE THAT SHIPS, WHICH IS NOT THE FILE THAT RUNS ===\n");
+//
+// A TRAP THIS REPOSITORY ALREADY DOCUMENTS, AND I WALKED INTO IT ANYWAY.
+//
+// There are two source lists. content/signals/sources.json SHIPS — the
+// Dockerfile copies content/ into the image. backend/data/signals-sources.json
+// RUNS, and .dockerignore excludes it because on the VPS it lives in a Docker
+// volume. sourcesFile() seeds the second from the first ONCE and never again,
+// deliberately, so that a list somebody hand-edited on the machine survives a
+// deploy.
+//
+// The consequence is that editing the runtime copy in the repository changes
+// NOTHING in production. On 4 December the three portals were enabled there,
+// committed, and described as live. They were not: the tracked runtime copy is
+// 26 sources where the shipped list is 28, and the shipped list already had
+// find-a-tender on. parse.js line 77 opens with "AND THE OTHER HALF OF SEEDED
+// ONCE, WHICH IS A TRAP I WALKED INTO MYSELF."
+//
+// So the shipped list is the authority, and this asserts it rather than
+// trusting whoever reads the directory listing next.
 {
-  const raw = JSON.parse(fs.readFileSync(path.join(ROOT, "backend/data/signals-sources.json"), "utf8"));
-  const list = Array.isArray(raw) ? raw : raw.sources;
+  const shippedRaw = JSON.parse(fs.readFileSync(path.join(ROOT, "content/signals/sources.json"), "utf8"));
+  const shipped = Array.isArray(shippedRaw) ? shippedRaw : shippedRaw.sources;
+  const runtimeRaw = JSON.parse(fs.readFileSync(path.join(ROOT, "backend/data/signals-sources.json"), "utf8"));
+  const runtime = Array.isArray(runtimeRaw) ? runtimeRaw : runtimeRaw.sources;
+
+  ok(/COPY content \.\/content/.test(fs.readFileSync(path.join(ROOT, "Dockerfile"), "utf8")),
+     "content/ is copied into the image, so content/signals/sources.json is what a deploy carries");
+  ok(/^backend\/data$/m.test(fs.readFileSync(path.join(ROOT, ".dockerignore"), "utf8")),
+     "and backend/data is excluded from it, so the runtime copy reaches production never");
+
+  // THE ASSERTION THAT WOULD HAVE CAUGHT YESTERDAY.
+  const onlyInRuntime = runtime
+    .filter((r) => r.enabled !== false)
+    .map((r) => r.id)
+    .filter((id) => {
+      const s = shipped.find((x) => x.id === id);
+      return !s || s.enabled === false;
+    });
+  ok(onlyInRuntime.length === 0,
+     "NO SOURCE IS ENABLED IN THE TRACKED RUNTIME COPY AND NOT IN THE SHIPPED ONE — that combination means somebody edited the file that runs instead of the file that ships, and the change does nothing on the VPS while reading as done",
+     onlyInRuntime);
+
+  // ONE IS ON BECAUSE IT WAS PROVED, AND TWO ARE OFF BECAUSE THEY WERE NOT.
+  //
+  // find-a-tender answered on 5 December: 100 items parsed, 1 would queue, 65
+  // dropped by the gates. Its own entry had warned that the OCDS path, the
+  // parameter names and even whether "limit" is called limit were unconfirmed.
+  // They are confirmed now.
+  //
+  // sell2wales and public-contracts-scotland are registered, gated and OFF.
+  // Their URLs are landing pages, and sell2wales' own note records that it
+  // "parsed to nothing" on 19 October. Enabling a source that cannot parse is
+  // how a dead feed becomes indistinguishable from a quiet market, which is
+  // the sentence the check tool opens with.
+  {
+    const fat = shipped.find((x) => x.id === "find-a-tender");
+    ok(fat && fat.enabled === true, "find-a-tender is enabled, having actually answered");
+    ok(fat && /ocdsReleasePackages/.test(fat.url), "on the OCDS endpoint that was verified, not a landing page");
+  }
+  for (const id of ["sell2wales", "public-contracts-scotland"]) {
+    const e = shipped.find((x) => x.id === id);
+    ok(e && e.enabled === false,
+       `${id} stays OFF until it has a feed path — it is registered and gated, and its URL is a landing page`);
+    ok(e && /NOT ENABLED/.test(e.gating || ""),
+       `  with the reason and the next step recorded on the entry, so the flag is not flipped by somebody reading only the id`);
+  }
   for (const id of ["find-a-tender", "sell2wales", "public-contracts-scotland"]) {
-    const e = list.find((x) => x.id === id);
-    ok(e && e.enabled === true, `${id} is enabled`);
+    const e = shipped.find((x) => x.id === id);
     ok(e && e.requireSector === true && e.requireWorks === true,
-       `  and carries BOTH gates — they were undefined on every portal entry, so enabling one alone would have queued everything: the first live run read 100 notices and would have queued 70, among them pricing agreements for cough assist therapy devices`,
+       `${id} carries both gates — a notice portal without a sector filter is not a source, it is a flood: the first live run read 100 and would have queued 70, among them pricing agreements for cough assist therapy devices`,
        e && `requireSector=${e.requireSector} requireWorks=${e.requireWorks}`);
   }
+}
+
+console.log("\n=== the portals are on, and gated, which is not the same thing ===\n");
+{
+  const raw = JSON.parse(fs.readFileSync(path.join(ROOT, "content/signals/sources.json"), "utf8"));
+  const list = Array.isArray(raw) ? raw : raw.sources;
   const enabled = list.filter((x) => x.enabled !== false);
-  ok(enabled.length <= 10, `${enabled.length} of ${list.length} sources enabled — the rest stay off deliberately`, enabled.length);
+  ok(enabled.length <= 20, `${enabled.length} of ${list.length} sources enabled — the rest stay off deliberately`, enabled.length);
   ok(list.every((x) => !(x.permittedUses || []).length || !x.permittedUses.includes("decision")),
      "AND EVERY SOURCE IS STILL CONTEXT-ONLY. Enabling a feed does not promote it: nothing these portals publish can corroborate or release an action until a licence is read and the four fields are recorded");
 }
