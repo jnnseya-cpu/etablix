@@ -22,13 +22,13 @@ import { collection, insert, update } from "../store.js";
 import { politeFetch } from "./fetch.js";
 import { publishedContact, scrub, isRoleAddress } from "./contact.js";
 import { embeddedPass } from "../trendintel/platform.js";
-import { TRIGGERS, SECTORS, SECTOR_LABEL, sources, sourcesFile, seedStatus, fingerprint, score, extract, classify, stage, effectiveStage, hasExpired, STAGE_LABEL, OPEN_TRIGGERS, CONFIRMED_TRIGGERS, namedOrgs, extractDeadline, resolveUrl, WORKS, hasWorks, NOT_OURS, notOurs, CONTRACT_SCOPE, isContractScope, huntOf, isOverseas, isCorporateNews, isNoSiteService, isEquipmentOrder, nextLink, noticeTargets } from "./parse.js";
+import { TRIGGERS, SECTORS, SECTOR_LABEL, sources, sourcesFile, seedStatus, fingerprint, score, extract, classify, stage, effectiveStage, hasExpired, STAGE_LABEL, OPEN_TRIGGERS, CONFIRMED_TRIGGERS, namedOrgs, extractDeadline, resolveUrl, WORKS, hasWorks, NOT_OURS, notOurs, CONTRACT_SCOPE, isContractScope, huntOf, isOverseas, isCorporateNews, isNoSiteService, isEquipmentOrder, isSingleAssetWorks, isTradePress, isNearDuplicate, nextLink, noticeTargets } from "./parse.js";
 
 // Re-exported so every caller keeps one import, and so the split between what
 // needs the database and what does not stays an implementation detail.
 export { TRIGGERS, SECTORS, SECTOR_LABEL, sources, sourcesFile, seedStatus, fingerprint, score, extract, classify,
          stage, effectiveStage, hasExpired, STAGE_LABEL, OPEN_TRIGGERS, CONFIRMED_TRIGGERS, namedOrgs, extractDeadline, resolveUrl,
-         WORKS, hasWorks, NOT_OURS, notOurs, CONTRACT_SCOPE, isContractScope, huntOf, isOverseas, isCorporateNews, isNoSiteService, isEquipmentOrder, nextLink, noticeTargets };
+         WORKS, hasWorks, NOT_OURS, notOurs, CONTRACT_SCOPE, isContractScope, huntOf, isOverseas, isCorporateNews, isNoSiteService, isEquipmentOrder, isSingleAssetWorks, isTradePress, isNearDuplicate, nextLink, noticeTargets };
 
 
 /**
@@ -98,6 +98,26 @@ export function queue(signal) {
   if (key && seen.some((s) => String(s.title || "").trim().toLowerCase().replace(/\s+/g, " ") === key)) {
     return { queued: false, reason: "already seen under another source" };
   }
+
+  /**
+   * AND THE SAME STORY REWRITTEN IS STILL ONE STORY.
+   *
+   * The check above wants the headline to be identical, which catches
+   * syndication off one wire and nothing else. Two editors writing up one
+   * award do not agree on the words: the audited 300 carried "Balfour Beatty
+   * acquires Babcock's UK rail business", "Balfour Beatty buys Babcock s rail
+   * business" and "Balfour Beatty buys Babcock UK rail business" as three
+   * separate rows, and six more pairs the same way.
+   *
+   * BOUNDED TO THREE WEEKS, for two reasons. It keeps the comparison off the
+   * whole table as the queue grows, and it is the window in which re-reporting
+   * actually happens — collapsing a headline against a story from last spring
+   * would merge two real awards on one long-running scheme.
+   */
+  const WINDOW = 21 * 24 * 60 * 60 * 1000;
+  const cutoff = Date.now() - WINDOW;
+  const twin = seen.find((s) => (Number(s.seenAt) || 0) >= cutoff && isNearDuplicate(row.title, s.title));
+  if (twin) return { queued: false, reason: "the same story already queued under a different headline" };
   return { queued: true, signal: insert("signals", { ...row, fingerprint: fp, status: "new", seenAt: Date.now() }) };
 }
 
@@ -267,6 +287,8 @@ export async function sweep({ minScore = 3, enrich = true } = {}) {
       if (isCorporateNews(text)) { out.corporateNews = (out.corporateNews || 0) + 1; continue; }
       if (isEquipmentOrder(text)) { out.equipmentOrder = (out.equipmentOrder || 0) + 1; continue; }
       if (isNoSiteService(text)) { out.noSiteService = (out.noSiteService || 0) + 1; continue; }
+      if (isSingleAssetWorks(text)) { out.singleAsset = (out.singleAsset || 0) + 1; continue; }
+      if (isTradePress(text)) { out.tradePress = (out.tradePress || 0) + 1; continue; }
 
       /**
        * THE SECTOR GATE, AND THE ONE THING THAT GETS PAST IT.

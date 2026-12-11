@@ -927,16 +927,103 @@ export const UK_MARKERS = [
  * foreign project away even when no place is named.
  */
 export const OVERSEAS = [
-  /\b(Senegal|Tanzania\w*|Ghana|Nigeria|South Africa\w*|Zambia|Botswana|Namibia|Morocco|Egypt|Kenya)\b/i,
+  /\b(Senegal|Tanzania\w*|Ghana\w*|Nigeria\w*|South Africa\w*|Zambia\w*|Botswana|Namibia|Morocc\w+|Egypt\w*|Kenya\w*)\b/i,
   /\b(Australia\w*|Melbourne|Sydney|Brisbane|Perth|New Zealand|Auckland)\b/i,
-  /\b(Vietnam\w*|Dong Nai|China|Chinese|Japan\w*|Korea\w*|India|Indian|Singapore|Malaysia|Indonesia|Thailand|Philippines|Philippine|Taiwan|Taiwanese)\b/i,
-  /\b(Germany|German|Neuss|Leipzig|Berlin|Munich|Frankfurt|Netherlands|Dutch|Amsterdam|Rotterdam|Belgium|Belgian|Sweden|Swedish|Stockholm|Norway|Norwegian|Denmark|Danish|Copenhagen|Finland|Finnish|Poland|Polish|Spain|Spanish|Madrid|Barcelona|Portugal|Portuguese|Italy|Italian|Milan|Rome|France|French|Paris|Austria|Switzerland|Swiss|Greece|Greek|Turkey|Turkish|Romania|Romanian|Hungary|Czech|Slovakia|Bulgaria|Croatia|Serbia|Estonia|Latvia|Lithuania)\b/i,
-  /\b(Canada|Canadian|Toronto|Ontario|Quebec|Alberta|Mexico|Mexican|Brazil|Brazilian|Chile|Chilean|Peru|Argentina|Colombia)\b/i,
-  /\b(Saudi|UAE|Dubai|Abu Dhabi|Qatar|Kuwait|Oman|Bahrain|Israel|Jordan)\b/i,
-  /\b(Ohio|Pennsylvania|Texas|Virginia|Georgia|Arizona|Nevada|Oregon|Iowa|Nebraska|Wisconsin|Michigan|Illinois|Indiana|Missouri|Kansas|Oklahoma|Louisiana|Alabama|Mississippi|Tennessee|Kentucky|Carolina|Maryland|Mecklenburg|Rockdale|Rincon)\b/i,
-  /\b(United States|\bUSA\b|\bU\.S\.|American utility|Washington DC)\b/,
-  /(?:\bUS)?\$\s?\d|\bUSD\b|€\s?\d|\bEUR\b|\bA\$\d|\bAUD\b|\bZAR\b|\bRMB\b|\byuan\b/i,
+  /\b(Vietnam\w*|Dong Nai|China|Chinese|Japan\w*|Korea\w*|India|Indian|Bihar|Singapore\w*|Malaysia\w*|Indonesia\w*|Thailand|Philippines|Philippine|Taiwan\w*)\b/i,
+  /\b(Germany|German|Neuss|Leipzig|Berlin|Munich|Frankfurt|Leverkusen|Hamburg|Cologne|Netherlands|Dutch|Amsterdam|Rotterdam|Belgium|Belgian|Sweden|Swedish|Stockholm|Norway|Norwegian|Denmark|Danish|Copenhagen|Esbjerg|Finland|Finnish|Poland|Polish|Gdansk|Gdynia|Spain|Spanish|Madrid|Barcelona|Bilbao|Portugal|Portuguese|Italy|Italian|Milan|Rome|France|French|Paris|Dunkirk|Austria|Switzerland|Swiss|Greece|Greek|Turkey|Turkish|Romania|Romanian|Hungary|Czech|Slovakia|Bulgaria|Croatia|Serbia|Estonia|Latvia|Lithuania)\b/i,
+  /\b(Canada|Canadian|Toronto|Ontario|Quebec|Alberta|Mexic\w+|Brazil\w*|Chile\w*|Peru|Argentin\w+|Colombia\w*)\b/i,
+  /\b(Saudi|UAE|Dubai|Abu Dhabi|Qatar\w*|Kuwait\w*|Oman|Bahrain|Israel\w*|Jordan)\b/i,
+  // US states, and the counties and cities that appear in these wires. Names
+  // this country also uses — Richmond, Portland, Austin, Phoenix — are left
+  // out on purpose: each is a town or a company here as well as there.
+  /\b(Ohio|Pennsylvania|Texas|Virginia|Georgia|Arizona|Nevada|Oregon|Iowa|Nebraska|Wisconsin|Michigan|Illinois|Indiana|Missouri|Kansas|Oklahoma|Louisiana|Alabama|Mississippi|Tennessee|Kentucky|Carolina|Maryland|Massachusetts|Connecticut|Minnesota|Montana|Dakota|Idaho|Utah|Wyoming|Colorado|Florida|Arkansas|Alaska|Hawaii|New Jersey|Delaware|Vermont)\b/,
+  /\b(Mecklenburg|Rockdale|Rincon|Lowndes|Cameron County|Denver|Atlanta|Dallas|Houston|Chicago|Seattle|Memphis|Omaha|Abilene)\b/,
+  /\b(United States|\bUSA\b|\bU\.S\.|US\s+(?:DOE|DOT|Army Corps|Treasury)|American utility|Washington DC)\b/,
+  // US federal bodies, the regional grid operators and the vocabulary of US
+  // land use. There is no UK body with any of these names.
+  /\b(PJM|ERCOT|MISO|CAISO|NYISO|FERC|NERC|DOE)\b/,
+  /\b(county commissioners|tax (?:break|abatement|increment)|zoning (?:board|approval)|rezoning)\b/i,
+  /(?:\bUS)?\$\s?(?:\d|$)|\bUSD\b|€\s?\d|\bEUR\b|\bA\$\d|\bAUD\b|\bZAR\b|\bRMB\b|\byuan\b|\bzloty\b|\bkron(?:a|er)\b|\brupee\w*\b/i,
 ];
+
+/**
+ * NAMED FOREIGN PROJECTS AND ASSETS.
+ *
+ * Only what the audited 300 actually contained. A project name is a fact, not
+ * a guess, and a list of projects nobody has seen in the data is a list that
+ * will be wrong in a direction nothing measures.
+ */
+export const FOREIGN_PROJECTS = [
+  /\b(Fengmiao|Zeevonk|Baltyk|Polaris Forg\w*|SWE0\d)\b/i,
+];
+
+/**
+ * AMERICAN USAGE, WHICH PLACES A STORY WHEN NO PLACE IS NAMED.
+ *
+ * "Data center" is spelled "data centre" here. It is the single highest-yield
+ * tell in the file: of the forty-five rows the audit marked not-UK that still
+ * reached the queue, twenty-one carried the American spelling and eleven of
+ * those named no country at all.
+ *
+ * It is safe only because the territory rule is asymmetric: a UK marker still
+ * wins, so a London or Slough story from a publisher that spells it the
+ * American way keeps its place.
+ */
+export const AMERICAN_USAGE = [
+  /\bdata centers?\b/i,
+  /\b(defense|aluminum)\b/i,
+  /\bfiles? for\b[^.]{0,30}\b(permit|development|rezoning|phase|lease)\b/i,
+  /\b\d+(?:\.\d+)?[- ]acre\b/i,
+];
+
+/**
+ * Fold accents, so a Polish or an Irish place name matches the plain spelling
+ * a pattern is written in. Baltyk for Baltyk, Iarnrod for Iarnrod.
+ */
+export const fold = (s) =>
+  String(s || "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/ł/g, "l")
+    .replace(/Ł/g, "L")
+    .replace(/[ø]/g, "o")
+    .replace(/[Ø]/g, "O")
+    .replace(/[æ]/g, "ae")
+    .replace(/[đĐ]/g, "d");
+
+/**
+ * A FEED THAT TRUNCATES ITS TITLES DEFEATS EVERY WHOLE-WORD PATTERN.
+ *
+ * This was the real reason the territory gate missed so much, and no number of
+ * extra country names would have fixed it. Three of the rows read "outside
+ * Rockdal", "campus in Mecklen", "project in Mel" — the place IS named and the
+ * last letters are gone, so \bRockdale\b cannot match text that does not
+ * contain Rockdale.
+ *
+ * So the final word of a title that stops mid-sentence is also tested as a
+ * PREFIX of a known foreign place. FIVE characters is the floor. "Rockdal" and
+ * "Mecklen" are seven and unambiguous; "Mel" is three and would equally begin
+ * Melbourne, Melksham and a surname, so that row is left to the
+ * American-spelling test, which identifies it on "data center" instead.
+ */
+export const PLACE_NAMES = [
+  "Rockdale", "Mecklenburg", "Melbourne", "Leverkusen", "Lowndes", "Fengmiao",
+  "Zeevonk", "Netherlands", "Germany", "Australia", "Malaysia", "Malaysian",
+  "Indonesia", "Singapore", "Massachusetts", "Pennsylvania", "Connecticut",
+  "Minnesota", "Mississippi", "Tennessee", "Oklahoma", "Nebraska", "Wisconsin",
+  "Michigan", "Virginia", "Arizona", "Colorado", "Denver", "Atlanta",
+  "Chicago", "Houston", "Seattle", "Memphis", "Abilene",
+];
+
+/** Does a truncated title end in the first letters of a foreign place? */
+export function truncatedPlace(text) {
+  const t = fold(text).trim();
+  if (!t || /[.!?"')\]]$/.test(t)) return false;
+  const last = (t.split(/[\s,:;–—-]+/).pop() || "");
+  if (last.length < 5 || !/^[A-Za-z]+$/.test(last)) return false;
+  const lower = last.toLowerCase();
+  return PLACE_NAMES.some((n) => n.length > last.length && n.toLowerCase().startsWith(lower));
+}
 
 /**
  * Is this work outside the territories this company can serve?
@@ -949,7 +1036,11 @@ export function isOverseas(text) {
   const t = String(text || "");
   if (!t) return false;
   if (UK_MARKERS.some((p) => p.test(t))) return false;
-  return OVERSEAS.some((p) => p.test(t));
+  const f = fold(t);
+  if (OVERSEAS.some((p) => p.test(t) || p.test(f))) return true;
+  if (FOREIGN_PROJECTS.some((p) => p.test(f))) return true;
+  if (AMERICAN_USAGE.some((p) => p.test(t))) return true;
+  return truncatedPlace(t);
 }
 
 /**
@@ -992,6 +1083,20 @@ export const CORPORATE_NEWS = [
   // A person taking a job. "Appoints" is the trap: it is also the award word.
   /\bappoints?\b[^.]{0,40}\b(chief|CEO|CFO|COO|director of|head of|president|chair(man|woman)?|managing director|board member)\b/i,
   /\b(joins|steps down|retires|succeeds)\b[^.]{0,30}\b(as|from)\b[^.]{0,30}\b(chief|CEO|CFO|director|head of)\b/i,
+  /**
+   * APPOINTING A *FORMER* SOMEBODY IS ALWAYS A PERSON.
+   *
+   * "Fiber firm Exa Infrastructure appoints former Vodafone UK chief" reached
+   * the queue even with the rule above, because the feed cut the title off at
+   * "...Vodafone UK ch" and the job title the rule looks for was not in the
+   * text. The word that survived truncation is "former", and a contractor is
+   * never appointed a former anything.
+   */
+  /\bappoints?\b[^.]{0,45}\b(former|ex-|interim)\b/i,
+  /\b(reshuffles?|shakes? up)\b[^.]{0,30}\b(leadership|board|exec\w*|team)\b/i,
+  /\b(reaches|reached|takes|taken)\b[^.]{0,25}\b(FID|final investment decision)\b/i,
+  /\bsells?\b[^.]{0,40}\b(facility|facilities|site|portfolio|asset|royalt\w+|interest)\b/i,
+  /\bapproves?\b[^.]{0,25}\b[$£€]?\d+\w*\s+(investment|spend|funding)\b/i,
 ];
 
 /** Corporate or financial news rather than a procurement. */
@@ -1013,11 +1118,89 @@ export const isCorporateNews = (text) => CORPORATE_NEWS.some((p) => p.test(Strin
  */
 export const NO_SITE_SERVICE = [
   /\b(professional services|specialist advice|advisory services|consultancy (framework|services|agreement))\b/i,
-  /\b(maintenance|response|term service|highway\w*|waste) (framework|services framework)\b/i,
+  /**
+   * A FRAMEWORK TITLE PUTS WORDS BETWEEN THE SERVICE AND THE WORD FRAMEWORK.
+   *
+   * This pattern required the two to be adjacent, so it read "Waste Services
+   * Framework" and missed "Highway Waste Services Framework_2026" and "Autumn
+   * Response Teams Framework" — three of the eleven survivors were this one
+   * bug, not three separate judgements.
+   *
+   * The words allowed in between are an explicit short list rather than
+   * \w+{0,2}, because "Emergency Response CIVILS Works Framework" is works
+   * with a compound and a wildcard would have started refusing it.
+   */
+  /\b(maintenance|response|term service|highway\w*|waste|grounds|cleansing|facilities)\b(?:\s+(?:Teams?|Services?|Waste|Repairs?|Response|Maintenance)){0,2}\s+(framework|services framework)(?=[\s_\d]|$)/i,
   /\b(membership|subscription)\b[^.]{0,30}\b(programme|agreement|scheme)\b|\bEPRI\b/i,
-  /\b(software|licence|licensing|agreement creation|system) (agreement|framework|contract)\b/i,
+  /\b(software|licence|licensing|system) (agreement|framework|contract)\b/i,
+  /\bagreement creation\b/i,
   /\b\d+[- ]person\b[^.]{0,30}\b(team|crew|gang)\b/i,
+  // A regulatory or economic submission. No site exists at any point.
+  /\b(price control|regulatory (framework|determination|submission)|business plan submission)\b/i,
+  // Support services for people, let on a construction-style framework.
+  /\brough sleep\w*\b|\b(partnership delivery|support services|outreach) framework\b/i,
+  // Buying goods, not having them installed.
+  /\bsupply (?:and delivery )?of\b[^.]{0,35}\b(equipment|consumables|materials|\bPPE\b|furniture|signage)\b/i,
+  // Finding out what is in the ground is advice, not groundworks.
+  /\b(ground investigation|site investigation|technical surveys?|topographical? surveys?|\bGI\b and\b)/i,
 ];
+
+/**
+ * WORKS THAT NEVER CARRY A COMPOUND WORTH SPECIFYING.
+ *
+ * The previous note on NO_SITE_SERVICE said seven rows were left unencoded
+ * because the audit's objection to them was SIZE, and size is not a shape a
+ * pattern can read. That was half right. Re-reading them, the property they
+ * share is not size but SHAPE: works confined to one element of one existing
+ * building, or one small discrete structure. A roof replacement is a scaffold
+ * and two cabins whether the building is a village hall or a distribution
+ * shed; a solar carport, a bus shelter, a mobility hub and a charging bay are
+ * the same job at any value. There is nothing to specify, procure and
+ * demobilise, so there is nothing here for this company at any size.
+ *
+ * East Cliff Stabilisation Works is STILL NOT ENCODED and is the honest
+ * remainder: coastal stabilisation is major civils with a working platform, a
+ * compound and a marine interface. The audit's objection to it is that this
+ * one is small, and that remains a judgement about size. Refusing it would
+ * mean refusing the slope and retaining-wall works that are real prospects.
+ */
+export const SINGLE_ASSET_WORKS = [
+  /\b(re-?roof\w*|roof|cladding|window|curtain wall|fenestration|lift|boiler|heating|rewir\w*|render|facade|façade)\b[^.]{0,20}\b(replacement|renewal|refurbishment|upgrade|works|installation)\b/i,
+  /\b(replacement|renewal|refurbishment|upgrade) (?:of|to)\b[^.]{0,30}\b(roofs?|cladding|windows?|lift|boiler|pavilion|grandstand|changing rooms?|toilet block)\b/i,
+  /\b(carports?|canopy|canopies|cycle (?:shelter|store)s?|bin stores?|bus shelters?|pavilions?|grandstands?|kiosks?|toilet blocks?|mobility hubs?|public conveniences?)\b/i,
+  /\b(?:EV|electric vehicle)\b[^.]{0,20}\bcharg\w+|\bcharging (?:scheme|points?|infrastructure|bays?|hub)\b/i,
+  /\b(on-?site renewables?|rooftop solar|solar (?:carport|canopy|panels? on|PV on))\b/i,
+  // A single trade package or a single structural element let on its own.
+  /\b(scaffolding|gabion|fencing|hoarding|line marking|street lighting)\b[^.]{0,30}\b(?:works?|package|contract|supply)\b|\b(?:sublot|sub-lot)\b[^.]{0,40}\b(gabion|scaffold\w*|fencing)\b/i,
+];
+
+/** Works with no temporary estate to establish, whatever the value. */
+export const isSingleAssetWorks = (text) => SINGLE_ASSET_WORKS.some((p) => p.test(String(text || "")));
+
+/**
+ * TRADE PRESS THAT IS NOT ABOUT A PROJECT AT ALL.
+ *
+ * Eleven of the survivors the audit had filed under "not UK" were nothing of
+ * the kind — they were a job advert, a conference tie-up, an awards shortlist,
+ * a webinar trailer, an explainer, an aggregate market statistic and a trade
+ * body's press release. Refusing them on a territory rule would have been the
+ * right outcome reached by a wrong reason, and a wrong reason is what fails
+ * later on a story that genuinely is British.
+ */
+export const TRADE_PRESS = [
+  /\b(is recruiting|is hiring|now hiring|job vacanc\w+|we are recruiting|apply now)\b/i,
+  /^\s*(Why|How|What|When|Where)\b/,
+  /\b(podcast|webinar|white ?paper|Q&A|opinion piece|roundtable|explainer)\b|\bStudio\s?:/i,
+  /\bjoins forces with\b[^.]{0,40}\b(event|show|expo|conference|awards?|summit)\b/i,
+  /\bamong \d{1,3}\b/i,
+  /\b(shortlist|finalists|winners|entries)\b[^.]{0,15}\b(announced|revealed|named|open)\b/i,
+  /\b\d{2,}\s+global\b|\bglobal\b[^.]{0,25}\b(revenues?|market|projects)\b/i,
+  /\bissues?\b[^.]{0,15}\bwarning over\b|\bcalls on (?:the )?government\b|\bresponds to (?:the )?consultation\b/i,
+  /\blaunches\b[^.]{0,30}\b(prefabricated|modular|range|product|platform|service offering)\b/i,
+];
+
+/** Trade-press copy with no procurement behind it. */
+export const isTradePress = (text) => TRADE_PRESS.some((p) => p.test(String(text || "")));
 
 /** A service contract with nothing to establish on the ground. */
 export const isNoSiteService = (text) => NO_SITE_SERVICE.some((p) => p.test(String(text || "")));
@@ -1183,6 +1366,191 @@ export function sources() {
 /** Stable identity for an item, so the same story does not queue twice. */
 export const fingerprint = (url, title) =>
   crypto.createHash("sha256").update(`${String(url).split("#")[0]}|${String(title).trim().toLowerCase()}`).digest("hex").slice(0, 32);
+
+/**
+ * THE SAME AWARD, WRITTEN THREE DIFFERENT WAYS.
+ *
+ * fingerprint() is url plus the exact title, and queue() also refuses an
+ * identical headline from a second source. Both are right and both are
+ * defeated by the ordinary fact that two editors write the same story in
+ * different words. The audited 300 held it plainly:
+ *
+ *   "Balfour Beatty acquires Babcock's UK rail business"
+ *   "Balfour Beatty buys Babcock s rail business"
+ *   "Balfour Beatty buys Babcock UK rail business"
+ *
+ * One transaction, three rows, three fingerprints, three reads of the same
+ * thing. Six more pairs were the same failure.
+ *
+ * ALIASES EXIST BECAUSE THE INDUSTRY ABBREVIATES ITS OWN PROJECTS. "Galliford
+ * Try lands £100m EGL4 contract" and "Galliford Try lands £95m-plus Eastern
+ * Green Link 4 civils" share two words until EGL4 is expanded, and nine after.
+ * Expanding them is not a trick to raise a score; it is reading the headline
+ * the way a reader of this trade does.
+ */
+export const ALIASES = [
+  [/\bEGL\s?([1-5])\b/gi, "eastern green link $1"],
+  [/\bES\s?5\b/gi, "engineering stage 5"],
+  [/\bSZC\b/g, "sizewell c"],
+  [/\bHPC\b/g, "hinkley point c"],
+  [/\bNTP\b/g, "northern trans pennine"],
+  [/\bBBV\b/g, "balfour beatty vinci"],
+  [/\bEKFB\b/g, "eiffage kier ferrovial bam"],
+  [/\bLTC\b/g, "lower thames crossing"],
+];
+/*
+ * ONLY PROJECT ALIASES, NOT ORGANISATION ONES. Expanding SSEN to its full name
+ * added four generic words to one headline of a pair and the word "southern" to
+ * a comparison where the other headline had no direction in it at all — which
+ * the discriminator rule below then read as two different packages. An
+ * organisation's initials are already a token both headlines can share.
+ */
+
+/** Words that carry no identity, so they must not lift a similarity score. */
+const STORY_STOP = new Set(["the","a","an","and","or","for","of","to","in","on","at","by","with","from","as","its","it","is","are","be","been","over","after","into","under","new","first","next","more","than","up","out","s","o","m"]);
+
+/**
+ * The verbs two editors swap freely for one another. "Acquires" and "buys" are
+ * the same event; "wins", "lands", "secures", "bags" and "picks" are the same
+ * award. Keeping them would make two reports of one award look like two
+ * awards, which is the error this whole function exists to prevent.
+ */
+const SWAPPABLE = new Set(["wins","win","won","lands","land","landed","secures","secure","secured","bags","bag","bagged","picks","pick","picked","selects","select","selected","names","name","named","appoints","appoint","appointed","awards","award","awarded","acquires","acquire","acquired","buys","buy","bought","takes","take","gets","get","clinches","chosen","hires","signs","sign","signed","confirms","confirmed","announces","announced","reveals","unveils","plans","plan","deal","deals","contract","contracts","job","jobs","project","projects","news","update","bid","bids"]);
+
+/** Light stem: plural s only, and never on a word that ends in ss. */
+const stem = (w) => (w.length >= 5 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w);
+
+/** Roman numerals the wires use for project phases, so II reads as 2. */
+const ROMAN = { i: "1", ii: "2", iii: "3", iv: "4", v: "5" };
+
+/** The identifying words of a headline, with everything swappable removed. */
+export function storyTokens(text) {
+  let t = fold(String(text || ""));
+  for (const [re, to] of ALIASES) t = t.replace(re, to);
+  const out = new Set();
+  for (let w of t.toLowerCase().split(/[^a-z0-9£$€.]+/)) {
+    w = w.replace(/^[£$€]/, "").replace(/\.$/, "");
+    if (!w) continue;
+    if (ROMAN[w]) w = ROMAN[w];
+    if (STORY_STOP.has(w) || SWAPPABLE.has(w)) continue;
+    out.add(stem(w));
+  }
+  return out;
+}
+
+/** Every money figure in the text, normalised so £400m and £400M agree. */
+export function moneyKey(text) {
+  const out = new Set();
+  const re = /[£$€]\s?(\d+(?:\.\d+)?)\s?(bn|billion|m|million|k|thousand)?/gi;
+  let m;
+  while ((m = re.exec(String(text || "")))) {
+    const unit = /^b/i.test(m[2] || "") ? "bn" : /^m/i.test(m[2] || "") ? "m" : /^(k|t)/i.test(m[2] || "") ? "k" : "";
+    out.add(`${m[1]}${unit}`);
+  }
+  return out;
+}
+
+/** The named parties: capitalised words and acronyms, which are the actors. */
+export function entityTokens(text) {
+  const t = fold(String(text || ""));
+  const out = new Set();
+  for (const m of t.matchAll(/\b[A-Z][a-z]{3,}\b|\b[A-Z]{3,}\b/g)) {
+    const w = m[0].toLowerCase();
+    if (!STORY_STOP.has(w) && !SWAPPABLE.has(w)) out.add(stem(w));
+  }
+  return out;
+}
+
+/**
+ * Are these two headlines the same story?
+ *
+ * TWO RULES, AND THE SECOND ONE EARNS ITS PLACE. Token overlap at 0.55 catches
+ * the rewrite ("acquires"/"buys", "Engineering Stage 5"/"Engineering Services
+ * 5", a title cut off at a different width). It does NOT catch a pair written
+ * from opposite ends — "Balfour bags £400m Scottish grid superhub deal" and
+ * "SSEN picks Balfour Beatty for £400m substations" share two words out of
+ * eleven. What they share is the FIGURE and a PARTY, and one contractor
+ * winning two different £400m jobs inside three weeks is rarer than a trade
+ * title and a wire reporting one award, so that pair is the second rule.
+ *
+ * WHAT IT DOES NOT DO, said plainly. "Semco, PTSC land Fengmiao 2 substation
+ * job" and "Fengmiao II awards offshore substation contract" score 0.5: same
+ * project, different parties named, no figure in either. Lowering the
+ * threshold to reach it would start merging two genuine awards on one scheme,
+ * which loses work rather than noise. And "MoD lines up £500m Portsmouth naval
+ * jetty rebuild" is the same scheme as "Fountain Lake Jetty - Main Works
+ * Contract" only if you know Fountain Lake is inside Portsmouth Naval Base.
+ * That is knowledge, not similarity, and no threshold reaches it.
+ */
+/**
+ * THE WORDS WHOSE WHOLE JOB IS TO TELL TWO PACKAGES APART.
+ *
+ * Measured over all 44,850 pairs in the audited 300, token overlap merged
+ * three pairs it should not have, and every one was a family of near-identical
+ * titles distinguished by a single word:
+ *
+ *   "Mechanical, Electrical and Public Health CONTRACTOR"
+ *   "Mechanical, Electrical and Public Health CONSULTANT"
+ *
+ *   "LTC-Diversion Construction Works Agreement for Roads NORTH of the Thames"
+ *   "Diversion Construction Works Agreement for KENT Roads"
+ *
+ *   "A66 Northern Trans Pennine Project (NTP) SCHEMES 1&2 - Skirsgill..."
+ *   "A66 Northern Trans Pennine"
+ *
+ * That is not a flaw in the threshold, it is how this industry names lots. A
+ * framework is let in packages whose titles differ by a role, a compass point
+ * or a lot number, and merging two of them loses a live opportunity — the
+ * first pair above is two Lower Thames Crossing agreements, both of which the
+ * audit marked worth reading.
+ *
+ * So three classes of word BLOCK a merge outright when one headline has it and
+ * the other does not: the role being bought, a compass point, and a lot or
+ * phase number. Directions are read AFTER alias expansion on purpose, so that
+ * "EGL4" and "Eastern Green Link 4" both count as eastern and stay one story.
+ */
+const DISCRIMINATOR = /^(contractors?|consultants?|consultancy|designers?|suppliers?|advisers?|advisors?|architects?|surveyors?|principal|north|northern|south|southern|east|eastern|west|western|midlands?|inner|outer|upper|lower)$/;
+const PACKAGE_ID = /^(lots?|sublots?|schemes?|phases?|stages?|packages?|areas?|zones?|batch(?:es)?|tranches?|sectors?)\d*$/;
+
+/** Words present in one headline and absent from the other that mean a different package. */
+export function discriminators(text) {
+  let t = fold(String(text || ""));
+  for (const [re, to] of ALIASES) t = t.replace(re, to);
+  const out = new Set();
+  for (const w of t.toLowerCase().split(/[^a-z0-9]+/)) {
+    if (!w) continue;
+    if (DISCRIMINATOR.test(w) || PACKAGE_ID.test(w) || /^\d{1,3}$/.test(w)) out.add(w);
+  }
+  return out;
+}
+
+/** Do two headlines disagree on a role, a compass point or a lot number? */
+export function differentPackage(a, b) {
+  const da = discriminators(a);
+  const db = discriminators(b);
+  if (da.size !== db.size) return true;
+  for (const x of da) if (!db.has(x)) return true;
+  return false;
+}
+
+export function isNearDuplicate(a, b) {
+  const ta = storyTokens(a);
+  const tb = storyTokens(b);
+  if (ta.size < 3 || tb.size < 3) return false;
+  if (differentPackage(a, b)) return false;
+  let shared = 0;
+  for (const x of ta) if (tb.has(x)) shared += 1;
+  const union = ta.size + tb.size - shared;
+  if (shared >= 3 && union > 0 && shared / union >= 0.55) return true;
+
+  const ma = moneyKey(a);
+  const mb = moneyKey(b);
+  if (!ma.size || !mb.size) return false;
+  if (![...ma].some((x) => mb.has(x))) return false;
+  const ea = entityTokens(a);
+  const eb = entityTokens(b);
+  return [...ea].some((x) => eb.has(x));
+}
 
 export function score(text) {
   const hit = [];
