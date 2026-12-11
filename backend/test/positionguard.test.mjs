@@ -12,7 +12,7 @@
  * so the false-positive tests below matter at least as much as the others.
  */
 import { readFileSync } from "node:fs";
-import { checkPosition, positionNotes, positionStatement, POSITION_RULES, MODEL_C_RULES } from "../lib/positionguard.js";
+import { checkPosition, positionNotes, positionStatement, POSITION_RULES, MODEL_C_RULES, activeVoice } from "../lib/positionguard.js";
 
 let pass = 0, fail = 0;
 const ok = (c, m, saw) => {
@@ -92,6 +92,63 @@ console.log("\n=== shape ===\n");
   ok(r.findings[0].sentence.length <= 180, "the quoted sentence is trimmed for a note");
 }
 ok(POSITION_RULES.length === 10, "ten rules across the three refusals", POSITION_RULES.map((r) => r.id));
+
+console.log("\n=== THE PASSIVE VOICE, WHICH EVERY RULE WAS BLIND TO ===\n");
+//
+// Probed on 11 December 2026: all TEN rules fired on the active voice and NOT
+// ONE fired on the passive. That is not ten bugs, it is one — every predicate
+// is written subject-verb-object, and a construction document is written in
+// the passive almost by convention. "The works shall be carried out by", "the
+// compound will be established by", "the payment notice is issued by" is the
+// register of a method statement, a scope of works and a contract, which is
+// to say of nearly everything this guard exists to read.
+//
+// It had been patched three times as three separate word-order misses before
+// anybody probed the whole set and found the cause. This asserts every rule,
+// so the eleventh cannot quietly lack it.
+{
+  const fires = (text, rule) => {
+    const r = checkPosition(text);
+    return !r.ok && r.findings.some((f) => f.rule === rule);
+  };
+  const PASSIVE = [
+    ["cdm", "The Principal Contractor role will be taken by us."],
+    ["cdm-duty", "The construction phase plan will be prepared by ETABLIX."],
+    ["self-delivery", "The compound will be installed by our team."],
+    ["own-plant", "Plant and labour of our own will be mobilised."],
+    ["holds-contracts", "The subcontractors are engaged by us."],
+    ["holds-money", "The supply chain is paid by us."],
+    ["issues-order", "The purchase order will be issued in our name."],
+    ["issues-payment-notice", "The payment notice is issued by ETABLIX."],
+    ["pays-the-supplier", "Payment to you will be made by us."],
+    ["controls-the-site", "The site is run by ETABLIX."],
+  ];
+  for (const [rule, text] of PASSIVE) {
+    ok(fires(text, rule), `${rule} fires on the passive: "${text}"`);
+  }
+  ok(PASSIVE.length === POSITION_RULES.length,
+     "EVERY RULE HAS A PASSIVE PROBE — a rule added without one is a rule this file no longer covers",
+     `${PASSIVE.length} probes against ${POSITION_RULES.length} rules`);
+
+  // THE NORMALISER ONLY RENDERS WHEN THE AGENT IS US.
+  ok(activeVoice("The purchase order is issued by the client.") === "",
+     "a passive clause whose agent is the CLIENT produces no rendering at all, which is why the correct sentences below survive");
+  ok(/we will pay/.test(activeVoice("The supply chain is paid by us.")),
+     'and "paid" renders as "pay" — the irregular participles are listed by name, because the first version required -ed, -n or -t and silently skipped the one verb this guard most needs');
+
+  // AND THE CORRECT FORMS, WHICH ARE THE POINT.
+  for (const [what, text] of [
+    ["the client issuing the order", "The purchase order is issued by the client."],
+    ["the client giving the notice", "The payment notice is issued by the client as the paying party."],
+    ["the PC preparing the plan", "The construction phase plan is prepared by the Principal Contractor."],
+    ["a contractor doing the works", "The works will be carried out by the appointed contractor."],
+    ["us assessing, the client paying", "ETABLIX assesses the applications, and the client certifies and pays."],
+    ["the policy's site clause", "Comply with the rules of every site we enter, and with the instructions of the contractor in control of it."],
+    ["us administering", "ETABLIX administers the contract on the client behalf and is not a party to it."],
+    ["the denial", "ETABLIX is not a party to that contract and never holds the money."],
+  ]) ok(checkPosition(text).ok,
+       `and "${what}" still passes — a guard that forbids the right answer is a guard somebody disables`);
+}
 
 console.log("\n=== THE SITE, AND THE CLAUSE WRITTEN THE OTHER WAY ROUND ===\n");
 //

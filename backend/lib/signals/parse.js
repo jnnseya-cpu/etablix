@@ -953,6 +953,17 @@ export const CONTRACT_SCOPE = [
   // Catering and waste, only where something says it is on a site.
   /\b(canteen|catering|mess (room|facilit\w+))\b[^.]{0,40}\b(site|construction|compound|operatives?)\b/i,
   /\b(site|construction|compound)\b[^.]{0,40}\b(waste (management|removal|collection)|skip hire|welfare)\b/i,
+
+  // AND THE SAME WORDS WITH THE SITE AFTER THEM, which is how a notice
+  // actually reads: "Provision of welfare and cabins TO THE CONSTRUCTION
+  // SITE", "Accommodation to be provided FOR THE SITE WORKFORCE". Every
+  // pattern above puts the qualifier first, so both were missed.
+  //
+  // The anchor stays mandatory and stays narrow — construction, a compound,
+  // a workforce or operatives. Bare "site" is not enough on its own here,
+  // because "accommodation for site visits" is not a welfare contract and
+  // this is the gate that must never admit a homelessness duty.
+  /\b(welfare|cabins?|accommodation|canteen|catering|mess (room|facilit\w+)|site offices?|security|waste management)\b[^.]{0,45}\b(construction site|construction works?|site compound|compound|site workforce|workforce|operatives?|construction)\b/i,
 ];
 
 /**

@@ -92,7 +92,11 @@ const RULES = [
     // when they are describing a capability that is not there.
     standalone: true,
     label: "plant or labour held by us",
-    predicate: /\bour\s+(?:own\s+)?(?:plant|labour|workforce|operatives|fleet|depot|yard)\b/i,
+    // "OF OUR OWN" IS THE SAME CLAIM INVERTED. "Plant and labour of our own
+    // will be mobilised" contains no "our plant" at all, and the passive
+    // normaliser cannot reach it because no agent is named: nobody is said
+    // to be doing it.
+    predicate: /\bour\s+(?:own\s+)?(?:plant|labour|workforce|operatives|fleet|depot|yard)\b|\b(?:plant|labour|workforce|operatives|fleet|depot|yard)\b[^.;]{0,30}\bof our own\b/i,
     why: "There is none. A claim of owned resource fails the first competent question and, on a prequalification, is a false declaration.",
   },
   {
@@ -137,7 +141,11 @@ const RULES = [
     // a test string and not on the template that shipped.
     standalone: true,
     label: "a purchase order or framework terms in our own name",
-    predicate: /(?![^.;]*\bclient\b)\b(?:ETABLIX|our)\s+(?:purchase\s+order|framework\s+terms)\b/i,
+    // POSSESSION, OR THE ACT OF IT. This names a NOUN held in our name, so
+    // the active-voice rendering — "ETABLIX will issue the purchase order" —
+    // does not match it however well it reads. Issuing one is holding one,
+    // so the act counts too, and so does "in our name".
+    predicate: /(?![^.;]*\bclient\b)(?:\b(?:ETABLIX|our)\s+(?:purchase\s+order|framework\s+terms)\b|\b(?:ETABLIX|we|our\s+\w+)\b[^.;]{0,25}\b(?:issue|issues|issued|place|places|placed|raise|raises|raised)\b[^.;]{0,25}\b(?:purchase\s+order|framework\s+terms)\b|\b(?:purchase\s+order|framework\s+terms)\b[^.;]{0,25}\bin our name\b)/i,
     why: "The client places the order and holds the terms. An order in our name is the supplier contract held by us, and the policy insuring a consultant does not answer it.",
   },
   {
@@ -149,7 +157,9 @@ const RULES = [
     // a test string and not on the template that shipped.
     standalone: true,
     label: "a payment notice, pay less notice or remittance in our own name",
-    predicate: /(?![^.;]*\bclient\b)\b(?:ETABLIX|our)\s+(?:payment\s+notice|pay\s?less\s+notice|remittance|payment\s+certificate)\b/i,
+    // Same shape. Giving a payment notice under s.110A is the statutory act
+    // of the paying party, so doing it is being one.
+    predicate: /(?![^.;]*\bclient\b)(?:\b(?:ETABLIX|our)\s+(?:payment\s+notice|pay\s?less\s+notice|remittance|payment\s+certificate)\b|\b(?:ETABLIX|we|our\s+\w+)\b[^.;]{0,25}\b(?:issue|issues|issued|give|gives|given|serve|serves|served)\b[^.;]{0,25}\b(?:payment\s+notice|pay\s?less\s+notice|remittance|payment\s+certificate)\b|\b(?:payment\s+notice|pay\s?less\s+notice|remittance)\b[^.;]{0,25}\bin our name\b)/i,
     why: "The payment notice under s.110A of the Housing Grants, Construction and Regeneration Act 1996 is the paying party's statutory act. Issuing one in our name makes us the payer. We assess; the client certifies.",
   },
   {
@@ -180,7 +190,10 @@ const RULES = [
     id: "controls-the-site",
     standalone: true,
     label: "a construction site held as ours to control",
-    predicate: /(?![^.;]*\b(?:enter|client'?s?|contractor in control|visit)\b)\b(?:our|ETABLIX)\s+(?:sites?|compounds?|projects?\s+sites?)\b|\b(?:sites?|compounds?)\s+(?:we|ETABLIX)\s+(?:run|operate|control|manage)s?\b/i,
+    // And the act: running a site is controlling it. The exclusion for
+    // "enter", "client", "contractor in control" and "visit" governs the
+    // whole predicate, so the correct forms stay sayable.
+    predicate: /(?![^.;]*\b(?:enter|client'?s?|contractor in control|visit)\b)(?:\b(?:our|ETABLIX)\s+(?:sites?|compounds?|projects?\s+sites?)\b|\b(?:sites?|compounds?)\s+(?:we|ETABLIX)\s+(?:run|operate|control|manage)s?\b|\b(?:ETABLIX|we)\b[^.;]{0,20}\b(?:run|runs|operate|operates|control|controls|manage|manages)\b[^.;]{0,20}\b(?:the\s+)?(?:sites?|compounds?)\b)/i,
     why: "ETABLIX does not control a construction site. A contractor is in control of every site it enters, and the company's own policy says so. Claiming the site claims the Principal Contractor's position with it.",
   },
   {
@@ -208,12 +221,93 @@ function sentences(text) {
  * supplier" is the accurate description of a model that is designed and not
  * offered.
  */
+/**
+ * THE PASSIVE VOICE, WHICH EVERY RULE IN THIS FILE WAS BLIND TO.
+ *
+ * Probed on 11 December 2026: all TEN rules fire on "we will appoint the
+ * subcontractors" and none fires on "the subcontractors are engaged by us".
+ * Not ten bugs — one. Every predicate is written subject-verb-object, and a
+ * construction document is written in the passive almost by convention: "the
+ * works shall be carried out by", "the compound will be established by", "the
+ * payment notice is issued by". That is the register of a method statement, a
+ * scope of works and a contract, which is to say the register of nearly
+ * everything this guard is meant to read.
+ *
+ * It had been patched three times as three separate word-order misses —
+ * holds-contracts on 2 December, the brand-naming scan before it, and
+ * isQualificationSystem on 11 December — before anybody probed the whole set
+ * and found the cause.
+ *
+ * SO THE TEXT IS NORMALISED, NOT THE TEN PATTERNS. "<something> is VERBed by
+ * us" yields an extra active-voice rendering, appended for matching only, and
+ * every rule sees it without being touched. Rule eleven inherits it too, which
+ * a tenth patch would not have given.
+ *
+ * WHAT IT IS AND IS NOT. It is a matching aid, never shown to anyone, so it is
+ * allowed to be ungrammatical: it emits both stem candidates because strip-the
+ * -d and strip-the-ed both occur, and a handful of irregular participles are
+ * listed by name because "paid" does not become "pay" by any rule.
+ *
+ * THE AGENT MUST BE US. "The purchase order is issued by the client" is the
+ * correct sentence and must stay sayable, so only an agent naming this company
+ * produces a rendering at all.
+ */
+const IRREGULAR = {
+  paid: "pay", made: "make", taken: "take", given: "give", held: "hold",
+  built: "build", sent: "send", let: "let", run: "run", drawn: "draw",
+  undertaken: "undertake", borne: "bear", kept: "keep", met: "meet",
+  laid: "lay", won: "win", lost: "lose", put: "put", set: "set",
+};
+
+/**
+ * Stem candidates for a past participle, both of them, because strip-the-d and
+ * strip-the-ed both occur.
+ *
+ * ANY WORD IS ACCEPTED in that slot rather than one ending -ed, -n or -t: the
+ * first version required those and silently skipped "paid", which is the verb
+ * in the sentence this whole guard exists to catch. The looseness is safe
+ * because a rendering is only produced when the AGENT names this company, so
+ * the worst case is an ungrammatical string nobody sees that matches nothing.
+ */
+function stems(participle) {
+  const w = participle.toLowerCase();
+  if (IRREGULAR[w]) return [IRREGULAR[w]];
+  if (w.endsWith("ied")) return [w.slice(0, -3) + "y"];
+  if (w.endsWith("ed")) return [w.slice(0, -2), w.slice(0, -1)];   // appoint / engage
+  if (w.endsWith("n")) return [w.slice(0, -1), w];
+  return [w];
+}
+
+/**
+ * An extra active-voice rendering of any passive clause whose agent is this
+ * company. Appended to the text the rules are tested against; the original is
+ * never altered and the rendering is never displayed.
+ */
+export function activeVoice(text) {
+  const t = String(text || "");
+  if (!t) return "";
+  const PASSIVE = /\b([^.;]{1,70}?)\s+(?:is|are|was|were|will be|shall be|would be|can be|may be|being|been|to be)\s+([a-z]{2,})\b\s+(?:by|in)\s+((?:ETABLIX|us|our\s+\w+|the company)\b)/gi;
+  const out = [];
+  for (const m of t.matchAll(PASSIVE)) {
+    const [, object, participle, agent] = m;
+    const who = /our\s/i.test(agent) ? agent : (/etablix/i.test(agent) ? "ETABLIX" : "we");
+    for (const stem of stems(participle)) out.push(`${who} will ${stem} ${object.trim()}`);
+  }
+  return out.join(". ");
+}
+
 export function checkPosition(text, { allow = [] } = {}) {
   const skip = new Set(allow);
   const findings = [];
   const subjectRe = new RegExp(`\\b${SUBJECT}\\b`, "i");
 
-  for (const s of sentences(text)) {
+  // EVERY RULE SEES THE ACTIVE-VOICE RENDERING TOO, so none of them had to be
+  // rewritten and rule eleven inherits it. The original text is unchanged;
+  // this only adds sentences for the predicates to read.
+  const rendered = activeVoice(text);
+  const toRead = rendered ? `${text}. ${rendered}` : text;
+
+  for (const s of sentences(toRead)) {
     // A sentence that denies the thing is the sentence we want to see.
     if (NEGATED.test(s)) continue;
     const hasSubject = subjectRe.test(s);

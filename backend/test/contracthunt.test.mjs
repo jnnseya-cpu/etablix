@@ -61,6 +61,21 @@ for (const t of [
   "Jackleg and towable welfare hire",
 ]) ok(isContractScope(t), `"${t}"`);
 
+console.log("\n=== the same words with the site AFTER them ===\n");
+//
+// Every pattern in CONTRACT_SCOPE put the qualifier first — "site welfare",
+// "site cabins". A notice does not have to: "Provision of welfare and cabins
+// TO THE CONSTRUCTION SITE", "Accommodation to be provided FOR THE SITE
+// WORKFORCE". Both were missed until the whole file was probed for word order
+// on 11 December, the same audit that found all ten position rules blind to
+// the passive voice.
+for (const t of [
+  "Provision of welfare and cabins to the construction site",
+  "Accommodation to be provided for the site workforce",
+  "Catering and mess facilities to be supplied to the compound",
+  "Security and waste management for the construction works",
+]) ok(isContractScope(t), `"${t}"`);
+
 console.log("\n=== AND WHAT IT MUST NOT, which is the whole risk ===\n");
 //
 // Each of these is a real public-sector contract shape. None is a construction
@@ -81,6 +96,12 @@ for (const [t, what] of [
   ["Social housing repairs, voids and maintenance", "housing repairs"],
   ["Residential care home catering", "catering with no site"],
   ["Office waste collection and recycling", "waste with no site"],
+  // ADDED 11 DECEMBER, when the patterns were widened to allow the site after
+  // the noun. A wider gate is a gate that needs more proof it is still shut.
+  ["Accommodation for families in housing need", "a housing duty"],
+  ["Security services for a shopping centre", "security with no construction"],
+  ["Catering for a residential care home", "catering with no site"],
+  ["Accommodation and support for rough sleepers", "a homelessness service"],
 ]) ok(!isContractScope(t) || notOurs(t),
       `"${t}" — ${what}`,
       isContractScope(t) ? "admitted by the scope gate" : undefined);
