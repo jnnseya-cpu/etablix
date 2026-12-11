@@ -27,6 +27,73 @@ export const COMPANY = {
   territories: "Serving UK, Ireland, Europe and selected international programmes",
 };
 
+/**
+ * WHAT THIS COMPANY HOLDS, IN ONE PLACE, WITH A STATUS.
+ *
+ * ON 27 NOVEMBER 2026 A VERBAL REPORT THAT CONSTRUCTIONLINE GOLD WAS HELD WAS
+ * WRITTEN INTO SIX PLACES, and on 11 December it turned out the assessment was
+ * not finished. For a fortnight the public page said "The company HOLDS
+ * Constructionline Gold" on a card headed "Accreditations — stated honestly",
+ * and COMPANY_BRIEF told all thirty-eight agents — draftPrequal among them —
+ * that it was claimable. A prequalification answer is a declaration.
+ *
+ * The error was not the report. It was that one sentence spoken aloud became
+ * six independent edits, so correcting it meant finding all six, and nothing
+ * would have failed if one had been missed.
+ *
+ * SO THERE IS ONE RECORD AND IT CARRIES A STATUS. "in_assessment" is not a
+ * weaker form of "held": while it stands, nothing anywhere may claim the
+ * accreditation, and accreditations.test.mjs fails the build if any page,
+ * brief or outbound document does. When the certificate is issued this moves
+ * to "held" with its date, in one edit, and everything downstream follows.
+ *
+ * A certificate NUMBER is still never written into this file, a page or a
+ * brief. It is a declaration, it belongs with the business, and nothing here
+ * needs it in order to be true.
+ */
+export const ACCREDITATIONS = [
+  {
+    id: "constructionline-gold",
+    name: "Constructionline Gold",
+    carries: "the Common Assessment Standard, developed with Build UK",
+    status: "in_assessment",
+    since: null,
+    // As reported by the director on 11 December 2026: the assessment is at
+    // its end and the certificate is expected the following week. Recorded as
+    // an expectation, which is what it is, and it claims nothing.
+    expected: "2026-12-18",
+    note: "Assessment reported near completion on 11 December 2026. Not claimable until issued.",
+  },
+  {
+    id: "ssip",
+    name: "SSIP certificate from Once For All Health & Safety",
+    carries: "the health and safety pass/fail on most utility and local authority gates",
+    status: "in_assessment",
+    since: null,
+    expected: "2026-12-18",
+    note: "Included within the Constructionline Gold assessment above; issued with it.",
+  },
+  {
+    id: "pi-pl",
+    name: "Professional indemnity and public liability, £5,000,000 each",
+    carries: "cover for a consultant — building, and procurement",
+    status: "held",
+    since: "2026-10-26",
+    expected: null,
+    note: "In force. Does not respond to holding works contracts.",
+  },
+];
+
+/** May this accreditation be named as held, anywhere, by anything? */
+export const mayClaim = (id) =>
+  ACCREDITATIONS.some((a) => a.id === id && a.status === "held");
+
+/** Those genuinely held, for a brief or a page to list. */
+export const heldAccreditations = () => ACCREDITATIONS.filter((a) => a.status === "held");
+
+/** Those still being assessed, which may be described ONLY as in progress. */
+export const pendingAccreditations = () => ACCREDITATIONS.filter((a) => a.status === "in_assessment");
+
 export const ROLES = {
   ADMIN: "admin",
   COMMERCIAL_MANAGER: "commercial_manager",

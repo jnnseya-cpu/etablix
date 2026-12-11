@@ -30,16 +30,24 @@ email this week.**
 
 ---
 
-## THE FINDING THAT MATTERS MOST THIS WEEK
+## CORRECTED 11 DECEMBER — THE TIMING FINDING WAS WRONG
+
+**This section said Gold was held from 27 November and that both supply chains
+were therefore open. The assessment is not finished.** It is reported as near
+its end with the certificate expected the following week, so the argument below
+is right about WHY it matters and wrong about WHEN. Neither letter now claims
+the accreditation, and both say it is in assessment.
+
+## The finding, once the certificate is issued
 
 **Galliford Try and BAM Nuttall both require Constructionline Gold of their
-suppliers, and BAM additionally requires a valid SSIP certificate.** ETABLIX has
-held Gold, with the Common Assessment Standard and an SSIP certificate from Once
-For All Health & Safety, since 27 November 2026.
+suppliers, and BAM additionally requires a valid SSIP certificate.** ETABLIX does NOT yet hold Gold: the
+assessment is at its final stage and the certificate is expected shortly.
 
-Three weeks ago neither firm's supply chain was open to this business on its own
-stated criteria. It is now. That is the reason to write this week rather than in
-January, and it is the only fact in these letters that has changed.
+Neither firm's supply chain is open to this business on its own stated criteria
+until that certificate is issued. **These letters are therefore an introduction,
+not an application**, and they say so. Send them when the certificate lands, or
+send them now knowing the qualification question will come back.
 
 Sourced from the Constructionline buyers listings for each firm. **Both listings
 are over a year old and neither page could be loaded from here** — see the
@@ -92,10 +100,10 @@ roughly 13 months old and was not loadable from here — confirm before sending.
 > those contracts. We do not self-deliver, we hold no CDM appointment, and the
 > construction phase plan remains the Principal Contractor's.
 >
-> We hold Constructionline Gold, carrying the Common Assessment Standard and an
-> SSIP certificate from Once For All Health & Safety, and professional indemnity
-> and public liability at £5,000,000 each. We hold no ISO certification and do
-> not offer Gold as an equivalent.
+> We carry professional indemnity and public liability at £5,000,000 each.
+> Constructionline Gold, which carries the Common Assessment Standard and an
+> SSIP certificate, is in final assessment and we expect it shortly — we are not
+> claiming it until it is issued. We hold no ISO certification.
 >
 > If site establishment on EGL4 sits with a package manager rather than with
 > you, a forward to them is all I am asking for.
@@ -149,10 +157,9 @@ supply chain address the correct one.
 > are not a party to those contracts. We do not self-deliver and we hold no CDM
 > appointment.
 >
-> Constructionline Gold, carrying the Common Assessment Standard and an SSIP
-> certificate from Once For All Health & Safety. Professional indemnity and
-> public liability at £5,000,000 each. No ISO certification, and Gold is not
-> offered as an equivalent.
+> Professional indemnity and public liability at £5,000,000 each. Constructionline
+> Gold, carrying the Common Assessment Standard and an SSIP certificate, is in
+> final assessment and not yet held. No ISO certification.
 >
 > If site establishment on this scheme sits with a project procurement team
 > rather than with the regional supply chain, a forward is all we are asking

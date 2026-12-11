@@ -314,12 +314,17 @@ console.log("\n=== what may be claimed reaches all thirty-eight, not one drafter
   // approach-brief.test reads the drafter briefs.
   const start = src.indexOf("const COMPANY_BRIEF");
   const brief = src.slice(start, src.indexOf("`;", start));
-  ok(/Constructionline Gold/.test(brief),
-     "COMPANY_BRIEF names the accreditation actually held, so all thirty-eight inherit it at once");
-  ok(/Common Assessment Standard/.test(brief) && /\bSSIP\b/.test(brief),
-     "with the standard it carries and the health-and-safety certification inside it — the pass/fail on most utility and local authority gates");
-  ok(/Once For All Health & Safety/.test(brief),
-     "and the SSIP scheme is named, because a buyer who last assessed us under the old Acclaim branding will ask for it by that name");
+  // CORRECTED 11 DECEMBER. These three asserted that Gold was HELD, written on
+  // 27 November from a verbal report. The assessment was not finished, so for
+  // a fortnight the test proved the brief carried a claim the company could
+  // not make — a test can be as wrong as the thing it guards, and this one was
+  // wrong in the most expensive direction.
+  ok(/IN ASSESSMENT AND ARE NOT HELD/.test(brief),
+     "COMPANY_BRIEF states that Constructionline Gold and SSIP are in assessment and NOT held, so all thirty-eight inherit the true position at once");
+  ok(/never enter one on a questionnaire/i.test(brief),
+     "and forbids entering either on a questionnaire by name — a prequalification answer is a declaration, and that is the form where it would do the damage");
+  ok(/assessment is at its final stage/i.test(brief),
+     "while giving the true answer that MAY be said, because an agent told only what it cannot say will invent what it can");
   ok(/Never claim PAS 91 itself/.test(brief) && /withdrawn in April 2023/.test(brief),
      "PAS 91 is forbidden by name with its withdrawal date — Constructionline's own Gold page markets against PAS 91, so the words are in front of whoever writes next");
   ok(!/desktop-assessment|desktop-audit/i.test(brief),

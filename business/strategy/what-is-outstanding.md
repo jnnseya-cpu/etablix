@@ -129,7 +129,11 @@ now. There is a small-supplier tier for firms with fewer than ten employees and
 under £1m turnover, which this company qualifies for. Confirm current fees with
 Achilles directly — the published figures found were undated.
 
-**14. SSIP or the Common Assessment Standard — DONE, 27 November 2026.**
+**14. SSIP or the Common Assessment Standard — IN ASSESSMENT, NOT DONE.**
+Marked DONE on 27 November on a verbal report. On 11 December the assessment
+was reported as near its end rather than complete, certificate expected the
+following week. It is not done until a certificate exists.
+
 **Constructionline Gold**, which carries the Common Assessment Standard and an
 SSIP certificate from **Once For All Health & Safety** (the scheme formerly
 branded Acclaim — worth knowing, because a buyer who last assessed us under the

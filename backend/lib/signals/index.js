@@ -22,13 +22,13 @@ import { collection, insert, update } from "../store.js";
 import { politeFetch } from "./fetch.js";
 import { publishedContact, scrub, isRoleAddress } from "./contact.js";
 import { embeddedPass } from "../trendintel/platform.js";
-import { TRIGGERS, SECTORS, SECTOR_LABEL, sources, sourcesFile, seedStatus, fingerprint, score, extract, classify, stage, effectiveStage, hasExpired, STAGE_LABEL, OPEN_TRIGGERS, CONFIRMED_TRIGGERS, namedOrgs, extractDeadline, resolveUrl, WORKS, hasWorks, NOT_OURS, notOurs, CONTRACT_SCOPE, isContractScope, huntOf, nextLink, noticeTargets } from "./parse.js";
+import { TRIGGERS, SECTORS, SECTOR_LABEL, sources, sourcesFile, seedStatus, fingerprint, score, extract, classify, stage, effectiveStage, hasExpired, STAGE_LABEL, OPEN_TRIGGERS, CONFIRMED_TRIGGERS, namedOrgs, extractDeadline, resolveUrl, WORKS, hasWorks, NOT_OURS, notOurs, CONTRACT_SCOPE, isContractScope, huntOf, isOverseas, isCorporateNews, isNoSiteService, isEquipmentOrder, nextLink, noticeTargets } from "./parse.js";
 
 // Re-exported so every caller keeps one import, and so the split between what
 // needs the database and what does not stays an implementation detail.
 export { TRIGGERS, SECTORS, SECTOR_LABEL, sources, sourcesFile, seedStatus, fingerprint, score, extract, classify,
          stage, effectiveStage, hasExpired, STAGE_LABEL, OPEN_TRIGGERS, CONFIRMED_TRIGGERS, namedOrgs, extractDeadline, resolveUrl,
-         WORKS, hasWorks, NOT_OURS, notOurs, CONTRACT_SCOPE, isContractScope, huntOf, nextLink, noticeTargets };
+         WORKS, hasWorks, NOT_OURS, notOurs, CONTRACT_SCOPE, isContractScope, huntOf, isOverseas, isCorporateNews, isNoSiteService, isEquipmentOrder, nextLink, noticeTargets };
 
 
 /**
@@ -109,7 +109,7 @@ export function queue(signal) {
  * that has moved should not stop the other nine.
  */
 export async function sweep({ minScore = 3, enrich = true } = {}) {
-  const out = { checked: 0, blocked: 0, unchanged: 0, failed: 0, queued: [], skipped: 0, expired: 0, offSector: 0, noWorks: 0, notOurs: 0, pages: 0, failures: [], cooling: 0 };
+  const out = { checked: 0, blocked: 0, unchanged: 0, failed: 0, queued: [], skipped: 0, expired: 0, offSector: 0, noWorks: 0, notOurs: 0, overseas: 0, corporateNews: 0, equipmentOrder: 0, noSiteService: 0, pages: 0, failures: [], cooling: 0 };
 
   /**
    * A COUNT OF FAILURES IS NOT A REPORT OF THEM.
@@ -245,6 +245,28 @@ export async function sweep({ minScore = 3, enrich = true } = {}) {
        * support contract is not wanted either.
        */
       if (notOurs(text)) { out.notOurs++; continue; }
+
+      /**
+       * WHERE THE WORK IS, AND WHETHER IT IS WORK AT ALL.
+       *
+       * An audit of 300 queued items on 11 December 2026 found 180 useless,
+       * and the reasons were four: 144 overseas, 17 service contracts with
+       * nothing to establish, 11 corporate or financial news, 8 already
+       * closed. The last is handled by effectiveStage(); these are the other
+       * three, plus the equipment orders that measuring them revealed.
+       *
+       * Nothing read the territory before this. Not weakly — at all: the
+       * registration schema has carried a `territories` field since the engine
+       * was built and no code ever looked at it.
+       *
+       * Measured against those 300: 116 of the 180 refused, and NONE of the 25
+       * the audit marked USE, WATCH or LTC. The second number is the one that
+       * decides whether a filter may ship.
+       */
+      if (isOverseas(text)) { out.overseas = (out.overseas || 0) + 1; continue; }
+      if (isCorporateNews(text)) { out.corporateNews = (out.corporateNews || 0) + 1; continue; }
+      if (isEquipmentOrder(text)) { out.equipmentOrder = (out.equipmentOrder || 0) + 1; continue; }
+      if (isNoSiteService(text)) { out.noSiteService = (out.noSiteService || 0) + 1; continue; }
 
       /**
        * THE SECTOR GATE, AND THE ONE THING THAT GETS PAST IT.

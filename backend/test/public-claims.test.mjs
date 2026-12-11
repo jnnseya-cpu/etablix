@@ -79,7 +79,10 @@ const RULES = [
   { what: "PAS 91, which was withdrawn in April 2023", find: /\bPAS\s?91\b/i,
     allowed: /withdrawn|superseded|replaced|no longer|never claim/i },
   { what: "SSIP or Constructionline registration", find: /\bSSIP\b|Constructionline|\bCHAS\b|SafeContractor/i,
-    allowed: /Constructionline Gold|no SSIP|holds no|does not hold|not registered|supplier|subcontractor|required|require|checklist|attach|RIDDOR/i },
+    // A SENTENCE MUST BE TRUE READ ALONE. This check runs per sentence, so a
+    // qualification in the sentence before does not carry. "When issued it will"
+    // and "not held yet" are the forms that survive being quoted on their own.
+    allowed: /Constructionline Gold|in assessment|not held|not yet|when issued|will carry|not claiming it until|no SSIP|holds no|does not hold|not registered|supplier|subcontractor|required|require|checklist|attach|RIDDOR/i },
 ];
 
 for (const file of pages) {
@@ -131,8 +134,16 @@ ok(/certifies to no ISO standard/i.test(home),
 // short step from "assessed" to "equivalent" is the overclaim a procurement
 // officer can disprove in one question, so no page may take it.
 {
-  const EQUIV = /(equivalent|equal|as good as|in lieu of|same as)[^.]{0,40}ISO|ISO[^.]{0,40}(equivalent|or equivalent)/i;
-  const offenders = pages.filter((f) => EQUIV.test(fs.readFileSync(f, "utf8"))).map(rel);
+  // A DENIAL IS NOT A CLAIM, and this fired on one — the fifth guard this
+  // fortnight to fail on the vocabulary of its own rule rather than on any
+  // behaviour. "It will not be offered as an ISO equivalent" is the sentence
+  // this check exists to produce. Only an OFFER counts.
+  const EQUIV = /(?<!\bnot )(?<!\bnever )(?:equivalent|equal to|as good as|in lieu of|same as)[^.]{0,40}ISO|ISO[^.]{0,40}(?:equivalent|or equivalent)/i;
+  const DENIES = /\b(not|never|no)\b[^.]{0,60}(equivalent|in lieu of)/i;
+  const offenders = pages.filter((f) => {
+    const t = fs.readFileSync(f, "utf8");
+    return EQUIV.test(t) && !DENIES.test(t);
+  }).map(rel);
   ok(offenders.length === 0,
      "no page offers Constructionline Gold, CAS or SSIP as an ISO equivalent",
      offenders);

@@ -889,6 +889,139 @@ export const WORKS = [
  *    The veto is on establishing or joining the system, never on work let
  *    through it.
  */
+/**
+ * WHERE THE WORK IS, WHICH NOTHING ASKED UNTIL NOW.
+ *
+ * An audit of 300 queued items on 11 December 2026 found 180 useless, and
+ * 144 OF THOSE 180 — 48% of the entire queue — were a single reason:
+ * overseas. A data centre in Melbourne, a mine in Senegal, a converter in
+ * Neuss, an IPO in Stockholm. Every one correctly identified as a real project
+ * in a real sector, and none of them work this company can reach.
+ *
+ * There was no territory filter of any kind. Not a weak one — none. The
+ * registration schema has had a `territories` field since the engine was
+ * built and nothing ever read it.
+ *
+ * THE RULE IS DELIBERATELY ASYMMETRIC. A UK marker WINS. An overseas word only
+ * decides when nothing places the work in these islands, because the projects
+ * that matter most read exactly like the ones that do not: "Sumitomo Electric
+ * in Scotland", "Siemens Energy in Newcastle", a Korean contractor on a Welsh
+ * substation. Filtering on a foreign company name would throw away the best
+ * entries in the file.
+ */
+export const UK_MARKERS = [
+  /\b(UK|U\.K\.|United Kingdom|Britain|British|GB)\b/,
+  /\b(England|English|Scotland|Scottish|Wales|Welsh|Northern Ireland|Ulster)\b/i,
+  /\bIreland\b|\bIrish\b|\bRepublic of Ireland\b/i,
+  /£\s?\d|\bGBP\b|\bpence\b|\bsterling\b/i,
+  // Bodies and schemes that exist only here.
+  /\b(National Grid|Ofgem|National Highways|Network Rail|SSEN|SP Energy|UK Power Networks|Northern Powergrid|Transport for Wales|Transport Scotland|HS2|Sellafield|Nuclear Restoration Services|Homes England|Defence Infrastructure Organisation|\bDIO\b|\bNHS\b|\bMoD\b|Highways England)\b/i,
+  /\b(county council|borough council|district council|city council|combined authority|metropolitan borough|parish council)\b/i,
+  /\b(NRSWA|CDM 2015|SROH|Building Regulations|Approved Document|BS EN \d|BS \d{4})\b/i,
+  // A UK postcode outward code, which nothing else looks like.
+  /\b[A-Z]{1,2}\d{1,2}[A-Z]?\s?\d[A-Z]{2}\b/,
+];
+
+/**
+ * Plainly somewhere else. Countries, US states and the currencies that give a
+ * foreign project away even when no place is named.
+ */
+export const OVERSEAS = [
+  /\b(Senegal|Tanzania\w*|Ghana|Nigeria|South Africa\w*|Zambia|Botswana|Namibia|Morocco|Egypt|Kenya)\b/i,
+  /\b(Australia\w*|Melbourne|Sydney|Brisbane|Perth|New Zealand|Auckland)\b/i,
+  /\b(Vietnam\w*|Dong Nai|China|Chinese|Japan\w*|Korea\w*|India|Indian|Singapore|Malaysia|Indonesia|Thailand|Philippines|Philippine|Taiwan|Taiwanese)\b/i,
+  /\b(Germany|German|Neuss|Leipzig|Berlin|Munich|Frankfurt|Netherlands|Dutch|Amsterdam|Rotterdam|Belgium|Belgian|Sweden|Swedish|Stockholm|Norway|Norwegian|Denmark|Danish|Copenhagen|Finland|Finnish|Poland|Polish|Spain|Spanish|Madrid|Barcelona|Portugal|Portuguese|Italy|Italian|Milan|Rome|France|French|Paris|Austria|Switzerland|Swiss|Greece|Greek|Turkey|Turkish|Romania|Romanian|Hungary|Czech|Slovakia|Bulgaria|Croatia|Serbia|Estonia|Latvia|Lithuania)\b/i,
+  /\b(Canada|Canadian|Toronto|Ontario|Quebec|Alberta|Mexico|Mexican|Brazil|Brazilian|Chile|Chilean|Peru|Argentina|Colombia)\b/i,
+  /\b(Saudi|UAE|Dubai|Abu Dhabi|Qatar|Kuwait|Oman|Bahrain|Israel|Jordan)\b/i,
+  /\b(Ohio|Pennsylvania|Texas|Virginia|Georgia|Arizona|Nevada|Oregon|Iowa|Nebraska|Wisconsin|Michigan|Illinois|Indiana|Missouri|Kansas|Oklahoma|Louisiana|Alabama|Mississippi|Tennessee|Kentucky|Carolina|Maryland|Mecklenburg|Rockdale|Rincon)\b/i,
+  /\b(United States|\bUSA\b|\bU\.S\.|American utility|Washington DC)\b/,
+  /(?:\bUS)?\$\s?\d|\bUSD\b|€\s?\d|\bEUR\b|\bA\$\d|\bAUD\b|\bZAR\b|\bRMB\b|\byuan\b/i,
+];
+
+/**
+ * Is this work outside the territories this company can serve?
+ *
+ * A UK or Irish marker anywhere wins, so a foreign company building here keeps
+ * its place. Only text that names somewhere else AND places nothing here is
+ * refused.
+ */
+export function isOverseas(text) {
+  const t = String(text || "");
+  if (!t) return false;
+  if (UK_MARKERS.some((p) => p.test(t))) return false;
+  return OVERSEAS.some((p) => p.test(t));
+}
+
+/**
+ * A COMPANY BUYING A COMPANY IS NOT A PROJECT.
+ *
+ * Eleven of the 180 were acquisitions, financial closes, an IPO, a debt
+ * facility and a sponsored post. Two of them fired the AWARD trigger on the
+ * word "appoints" — "Fiber firm appoints former Vodafone UK chief" is a PERSON
+ * taking a JOB, and the heaviest trigger in the file read it as a contractor
+ * winning work.
+ */
+/**
+ * AN EQUIPMENT ORDER IS NOT A CONSTRUCTION PROJECT.
+ *
+ * Measuring the territory gate against the real 300 showed its misses were
+ * not a territory problem at all. Forty-seven of them were manufacturers
+ * announcing orders — "Vestas lands 292MW Romanian turbine deal", "Enercon
+ * secures 193MW turbine deal", "OX2 signs framework agreement with Trina".
+ *
+ * There is no compound in a turbine order. The factory is somewhere else, the
+ * site may not be consented, and the announcement is a sales figure. Adding
+ * forty more country names would have caught some of these by accident and
+ * taught the file nothing; this names what they actually are.
+ */
+export const EQUIPMENT_ORDER = [
+  /\b(wins?|won|lands?|secures?|signs?|bags?)\b[^.]{0,40}\b\d+\s?(MW|GW|MWh|GWh)\b[^.]{0,30}\b(deal|order|contract|agreement|supply)\b/i,
+  /\b(turbine|panel|module|cell|battery|transformer|cable|switchgear|inverter)\b[^.]{0,20}\b(deal|order|supply (deal|contract|agreement))\b/i,
+  /\b(signs?|secures?)\b[^.]{0,30}\b(framework agreement|supply agreement|offtake|\bPPA\b|power purchase)\b/i,
+  /\b(preferred supplier|supply contract) (for|of)\b[^.]{0,30}\b(turbines?|panels?|modules?|cables?)\b/i,
+];
+
+/** A manufacturer's order announcement rather than a site to establish. */
+export const isEquipmentOrder = (text) => EQUIPMENT_ORDER.some((p) => p.test(String(text || "")));
+
+export const CORPORATE_NEWS = [
+  /\b(acquires?|acquisition|acquired|buys|bought|takeover|merges?|merger|divests?|sells its (stake|business)|stake in)\b/i,
+  /\b(financial close|refinanc\w+|\bIPO\b|flotation|lists on the|bond issue|debt facility|credit facility|equity raise|fundrais\w+|secures \$?\d+\w* in (debt|funding|financing))\b/i,
+  /\b(full[- ]year|half[- ]year|quarterly) results\b|\b(revenue|profit|turnover|order book|backlog) (up|down|rises?|falls?|grew|climbs?)\b/i,
+  /\bsponsored\b\s*:/i,
+  // A person taking a job. "Appoints" is the trap: it is also the award word.
+  /\bappoints?\b[^.]{0,40}\b(chief|CEO|CFO|COO|director of|head of|president|chair(man|woman)?|managing director|board member)\b/i,
+  /\b(joins|steps down|retires|succeeds)\b[^.]{0,30}\b(as|from)\b[^.]{0,30}\b(chief|CEO|CFO|director|head of)\b/i,
+];
+
+/** Corporate or financial news rather than a procurement. */
+export const isCorporateNews = (text) => CORPORATE_NEWS.some((p) => p.test(String(text || "")));
+
+/**
+ * A SERVICE CONTRACT WITH NO SITE TO ESTABLISH.
+ *
+ * Of the seventeen marked "no physical works", these are the shapes a pattern
+ * can be trusted to recognise: professional services and advice, a term
+ * maintenance or response framework, a membership, a software agreement, and
+ * the supply of a two-person team.
+ *
+ * THE OTHER SEVEN ARE NOT ENCODED, deliberately. A grandstand roof
+ * replacement and a cliff stabilisation ARE physical works; the audit's
+ * verdict on them is that they are too small to carry a compound worth
+ * specifying, and that is a judgement about size, not a shape a regex can
+ * read. Guessing at it would start refusing real work.
+ */
+export const NO_SITE_SERVICE = [
+  /\b(professional services|specialist advice|advisory services|consultancy (framework|services|agreement))\b/i,
+  /\b(maintenance|response|term service|highway\w*|waste) (framework|services framework)\b/i,
+  /\b(membership|subscription)\b[^.]{0,30}\b(programme|agreement|scheme)\b|\bEPRI\b/i,
+  /\b(software|licence|licensing|agreement creation|system) (agreement|framework|contract)\b/i,
+  /\b\d+[- ]person\b[^.]{0,30}\b(team|crew|gang)\b/i,
+];
+
+/** A service contract with nothing to establish on the ground. */
+export const isNoSiteService = (text) => NO_SITE_SERVICE.some((p) => p.test(String(text || "")));
+
 export const TELECOMS = [
   /\b(fibre|fiber)[- ]?optic\b|\bdark fibre\b|\bFTTP\b|\bFTTC\b/i,
   /\b(telecom\w*|telephony|broadband|cellular|mobile network|radio access|RAN\b)/i,

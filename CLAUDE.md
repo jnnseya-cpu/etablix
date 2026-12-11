@@ -363,8 +363,23 @@ removed.
 - **Never name GE Vernova as a reference**, anywhere, in any form.
 - **No AI or agent language** anywhere a customer reads. Do not raise it; never
   deny it; answer it properly if asked.
-- **Only accreditations genuinely held.** **Constructionline Gold**, held from
-  27 November 2026, which carries the **Common Assessment Standard** —
+- **Only accreditations genuinely held.** **Constructionline Gold and SSIP are
+  IN ASSESSMENT AND NOT HELD** — reported on 11 December 2026 as near the end
+  of assessment, certificate expected shortly. Nothing may state or imply that
+  either is held, and neither may be entered on a questionnaire: a
+  prequalification answer is a declaration. The true answer, which may be said
+  plainly, is that the assessment is at its final stage.
+
+  **The status lives in ONE place**, `ACCREDITATIONS` in `shared/constants.js`,
+  and `accreditations.test.mjs` fails the build if any page, brief or document
+  claims one whose status is `in_assessment`. On 27 November a verbal report
+  that Gold was held became six independent edits; the assessment turned out
+  to be unfinished, and for a fortnight the public card said "the company
+  holds" under the heading "Accreditations — stated honestly". Correcting it
+  meant finding all six, and nothing would have failed if one had been missed.
+  When the certificate is issued, one edit moves the status to `held`.
+
+  Gold carries the **Common Assessment Standard** —
   developed with Build UK, and the standard that superseded PAS 91 — and an
   **SSIP certificate from Once For All Health & Safety**, the health and safety
   pass/fail on most utility and local authority gates. **Never claim PAS 91
@@ -373,8 +388,8 @@ removed.
   a withdrawn standard tells a buyer the writer has not checked. **The CAS
   assessment level is not claimed anywhere** — the standard has a desktop and a
   site-based level, and which one this membership carries is a fact to read off
-  the certificate, not to infer from a tier name. PI and PL are £5,000,000
-  each, in force from 26 October 2026. **There is still no ISO 9001, 14001 or
+  the certificate, not to infer from a tier name. PI and PL are £5,000,000 each, in force from
+  26 October 2026, and are the ONLY accreditation currently held. **There is still no ISO 9001, 14001 or
   45001 certification**, and Gold is never offered as an equivalent: it
   *assesses* quality and environmental arrangements and certifies to no ISO
   standard, which is the one overclaim a procurement officer can disprove in a
