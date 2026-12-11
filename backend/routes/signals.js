@@ -10,7 +10,7 @@ import { Router } from "express";
 import { collection } from "../lib/store.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 import { ACCESS } from "../../shared/constants.js";
-import { sweep, act, suppress, TRIGGERS, SECTORS, STAGE_LABEL, sources } from "../lib/signals/index.js";
+import { sweep, act, suppress, TRIGGERS, SECTORS, STAGE_LABEL, sources, effectiveStage, hasExpired} from "../lib/signals/index.js";
 import { draftApproach } from "../lib/ai.js";
 
 const router = Router();
@@ -30,11 +30,26 @@ router.get("/", requireAuth, requireRole(...ACCESS.DELIVERY_FINANCE), (req, res)
    * consultation happened to match one more pattern. A queue a person reads
    * top-down has to put the thing that expires first at the top.
    */
-  const closing = (s) => (s.deadlineAt && s.deadlineAt >= Date.now() ? s.deadlineAt : null);
+  /**
+   * THE QUEUE AGES, AND NOTHING USED TO MAKE IT.
+   *
+   * The stage is written once, when the notice is read. A row queued while
+   * open and closing on the Friday still answered "Open to bid" the week
+   * after: the filter admitted it, the tab counted it, and a reader working
+   * top-down was sent at something they could no longer bid.
+   *
+   * effectiveStage() is computed here and never written back. The stored
+   * stage is what the notice said when it was read, and that record is not
+   * edited.
+   */
+  const now = Date.now();
+  const closing = (s) => (s.deadlineAt && s.deadlineAt >= now ? s.deadlineAt : null);
+  const shown = (s) => ({ ...s, stage: effectiveStage(s, now), storedStage: s.stage || "early", expired: hasExpired(s, now) });
   const rows = collection("signals")
     .filter((s) => !status || s.status === status)
     .filter((s) => !sector || (s.sectors || []).includes(sector))
-    .filter((s) => !stageWanted || (s.stage || "early") === stageWanted)
+    .map(shown)
+    .filter((s) => !stageWanted || s.stage === stageWanted)
     .sort((a, b) => {
       const ca = closing(a), cb = closing(b);
       if (ca && cb) return ca - cb;          // both expire: soonest first
@@ -52,8 +67,11 @@ router.get("/", requireAuth, requireRole(...ACCESS.DELIVERY_FINANCE), (req, res)
     sectorCounts: Object.fromEntries(SECTORS.map((x) => [x.id,
       collection("signals").filter((s) => (s.sectors || []).includes(x.id)).length])),
     stages: Object.entries(STAGE_LABEL).map(([id, label]) => ({ id, label })),
+    // COUNTED ON THE DERIVED STAGE TOO. A list that ages while its tab does not
+    // is the same bug wearing a different hat: the reader is told there are
+    // eleven open and shown four.
     stageCounts: Object.fromEntries(Object.keys(STAGE_LABEL).map((id) => [id,
-      collection("signals").filter((s) => (s.stage || "early") === id).length])),
+      collection("signals").filter((s) => effectiveStage(s, now) === id).length])),
     sources: sources().map((s) => ({ id: s.id, name: s.name })),
     suppressions: collection("suppressions").length,
   });

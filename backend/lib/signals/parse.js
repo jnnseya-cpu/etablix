@@ -393,7 +393,17 @@ export const SECTORS = [
 
 /** Which of ours a piece of text belongs to. None is a valid answer. */
 export function classify(text) {
-  return SECTORS.filter((s) => s.patterns.some((p) => p.test(text))).map((s) => s.id);
+  const hit = SECTORS.filter((s) => s.patterns.some((p) => p.test(text))).map((s) => s.id);
+  // THE TELECOMS VETO. A fibre optic transmission system matched "grid" on the
+  // bare word "transmission". It is dropped only when the grid match rests on
+  // an ambiguous word AND nothing unmistakably electrical is present — so
+  // "132kV transmission upgrade with fibre pilot wire" keeps its sector and a
+  // microwave transmission network does not acquire one.
+  if (!hit.includes("grid")) return hit;
+  if (!isTelecoms(text)) return hit;
+  if (PLAINLY_ELECTRICAL.test(text)) return hit;
+  if (!AMBIGUOUS_GRID.test(text)) return hit;
+  return hit.filter((id) => id !== "grid");
 }
 
 export const SECTOR_LABEL = Object.fromEntries(SECTORS.map((s) => [s.id, s.label]));
@@ -465,11 +475,39 @@ export function stage(triggers = []) {
   return "early";
 }
 
+/**
+ * THE STAGE A ROW IS IN *TODAY*, WHICH IS NOT THE STAGE IT WAS WRITTEN WITH.
+ *
+ * stage() reads a notice once, at the moment it is queued, and the answer is
+ * stored on the row. Nothing ever looked at it again, so a notice queued while
+ * open and closing on the Friday still read "Open to bid" the following week —
+ * reported from the live queue on 11 December 2026.
+ *
+ * The sweep DOES refuse an already-expired notice at line 286, so this was
+ * invisible in testing: every row admitted was open when it arrived. The rot
+ * only shows up with the passage of time, which no single sweep has.
+ *
+ * COMPUTED, NEVER WRITTEN BACK. The stored stage is what the notice said when
+ * it was read and that record is not edited — the same reason an outbox log is
+ * never rewritten to match a corrected position. A reader is shown the derived
+ * answer; the row keeps its history.
+ */
+export function effectiveStage(row, now = Date.now()) {
+  const stored = (row && row.stage) || "early";
+  if (stored !== "open") return stored;
+  const at = row && row.deadlineAt;
+  if (!at) return stored;              // no date was parsed; nothing to age it against
+  return at < now ? "closed" : "open";
+}
+
+/** Did this row's own deadline pass while it sat in the queue? */
+export const hasExpired = (row, now = Date.now()) =>
+  Boolean(row && row.stage === "open" && row.deadlineAt && row.deadlineAt < now);
+
 export const STAGE_LABEL = {
   open: "Open to bid",
   confirmed: "Awarded or under way",
-  early: "Early — before the work is let",
-};
+  early: "Early — before the work is let", closed: "Closed — the date has passed" };
 
 /**
  * THE NAMES IN THE ITEM, AND A WARNING ABOUT WHAT THEY ARE.
@@ -825,6 +863,77 @@ export const WORKS = [
  * NOT_OURS still applies and is checked first, so nothing in this list can
  * readmit a travel booking or a social care placement.
  */
+/**
+ * TWO WORDS THIS FILE READ AS SOMETHING THEY ARE NOT.
+ *
+ * Both were found in the live queue on 11 December 2026 and both are the same
+ * mistake: a word that is decisive in our industry and ordinary in another.
+ *
+ * 1. "TRANSMISSION" IS NOT ONLY ELECTRICITY. Telecoms has transmission
+ *    systems, transmission equipment and transmission networks, and the grid
+ *    pattern matched the bare word — so a fibre optic transmission system was
+ *    filed under Grid and power. Tightening the word itself would lose the
+ *    real ones: "transmission network upgrade" is how an electricity notice
+ *    reads too. So the word still matches and a telecoms marker VETOES it,
+ *    which is the only form that keeps both answers right.
+ *
+ * 2. ESTABLISHING A QUALIFICATION SYSTEM IS NOT AN AWARD. Under the Utilities
+ *    Contracts Regulations 2016 a utility may run a qualification system —
+ *    a standing list suppliers join — and the notice that opens one says
+ *    "appointed" and names suppliers. The award trigger fired on it at weight
+ *    3, the heaviest in the file, and an award is supposed to mean somebody
+ *    has won work and will need a compound. Joining a list is not winning
+ *    work: no scheme, no site, no date.
+ *
+ *    A CALL-OFF FROM ONE IS STILL AN AWARD, and that is the line this draws.
+ *    The veto is on establishing or joining the system, never on work let
+ *    through it.
+ */
+export const TELECOMS = [
+  /\b(fibre|fiber)[- ]?optic\b|\bdark fibre\b|\bFTTP\b|\bFTTC\b/i,
+  /\b(telecom\w*|telephony|broadband|cellular|mobile network|radio access|RAN\b)/i,
+  /\b(microwave|satellite|VSAT|SDH|PDH|DWDM|WDM|backhaul|fronthaul)\b/i,
+  /\b(5G|4G|LTE)\b|\bbase stations?\b|\bmast sharing\b/i,
+  /\b(data|voice) transmission\b|\btransmission (equipment|media)\b/i,
+];
+
+/** Telecoms language present, which vetoes a grid match made on an ambiguous word. */
+export const isTelecoms = (text) => TELECOMS.some((p) => p.test(String(text || "")));
+
+/**
+ * Grid words that are only decisive in an electricity context. Every other
+ * word in the grid pattern — substation, HVDC, kV, pylon, DNO — belongs to
+ * electricity and nothing else, so none of them is vetoable.
+ */
+export const AMBIGUOUS_GRID = /\btransmission\b|\bhigh[- ]voltage\b|\bnetwork operator\b/i;
+
+/** Unmistakably electricity, so a telecoms word nearby changes nothing. */
+export const PLAINLY_ELECTRICAL = /\b(substation|switchyard|converter station|overhead line|\bOHL\b|pylon|grid connection|national grid|HVDC|\d{2,3}\s?kV\b|electricity network|interconnector|distribution network operator|\bDNO\b|SSEN|SP Energy|Ofgem|electricity transmission|power transmission)\b/i;
+
+/**
+ * A notice establishing or joining a qualification system or a dynamic
+ * purchasing system. Not an award. A call-off let THROUGH one still is.
+ */
+export const QUALIFICATION_SYSTEM = [
+  // BOTH WORD ORDERS, which is the third time this fortnight a pattern has
+  // matched only the one the author happened to write. "Opening of a dynamic
+  // purchasing system" puts the verb first; "a qualification system is being
+  // established" puts it last. holds-contracts in positionguard.js had the
+  // identical gap on 2 December.
+  /\b(establish\w*|setting up|opening|open(?:s|ing)? of|launch\w*|creation of|notice of the establishment)\b[^.]{0,40}\b(qualification system|dynamic purchasing system|\bDPS\b|supplier list|approved list)\b/i,
+  /\b(qualification system|dynamic purchasing system|supplier qualification)\b[^.]{0,60}\b(establish\w*|open|opens|opening|join|joining|admission|register|application)\b/i,
+  /\bqualification system notice\b|\bsupplier qualification system\b/i,
+];
+
+/** Is this the opening of a standing list rather than work being let? */
+export function isQualificationSystem(text) {
+  const t = String(text || "");
+  if (!t) return false;
+  // A call-off, mini-competition or work let under the system IS an award.
+  if (/\b(call[- ]?off|mini[- ]?competition|awarded under|let through|further competition)\b/i.test(t)) return false;
+  return QUALIFICATION_SYSTEM.some((p) => p.test(t));
+}
+
 export const CONTRACT_SCOPE = [
   // The scope named outright, with "site" in front of it.
   /\bsite (cabins?|welfare|accommodation|establishment|set[- ]?up|compounds?|security|canteen|catering|logistics)\b/i,
@@ -934,7 +1043,20 @@ export const fingerprint = (url, title) =>
 export function score(text) {
   const hit = [];
   let total = 0;
+  // ESTABLISHING A QUALIFICATION SYSTEM IS NOT AN AWARD.
+  //
+  // Under the Utilities Contracts Regulations 2016 a utility may run a
+  // qualification system: a standing list suppliers join. The notice opening
+  // one says "appointed" and names suppliers, so the award trigger fired on
+  // it at weight 3 — the heaviest in this file — and an award is supposed to
+  // mean somebody has won work and will need a compound. Joining a list is
+  // not winning work: no scheme, no site, no date, and nothing to mobilise.
+  //
+  // A call-off let THROUGH the system is still an award, which
+  // isQualificationSystem() checks before it vetoes anything.
+  const listOnly = isQualificationSystem(text);
   for (const t of TRIGGERS) {
+    if (listOnly && t.id === "award") continue;
     if (t.patterns.some((p) => p.test(text))) { hit.push(t.id); total += t.weight; }
   }
   const sectors = classify(text);
