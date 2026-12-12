@@ -614,7 +614,12 @@ console.log("\n=== the card renders its own labels, which it did not ===\n");
   // Everything the card shows must be escaped. One unescaped headline from a
   // feed we do not control is a stored cross-site scripting hole.
   for (const field of ["s.deadlineText", "s.url", "s.title"]) {
-    ok(new RegExp(`esc\\(${field.replace(".", "\\.")}`).test(page), `${field} is escaped before it reaches the page`);
+    // s.url is wrapped a second time. esc() keeps a feed's string inside the
+    // attribute and says nothing about what the attribute MEANS, and
+    // href="javascript:..." is a perfectly well-escaped attribute. safeUrl()
+    // admits http and https and renders anything else as no link at all.
+    const inner = field === "s.url" ? `safeUrl\\(${field.replace(".", "\\.")}` : field.replace(".", "\\.");
+    ok(new RegExp(`esc\\(${inner}`).test(page), `${field} is escaped before it reaches the page`);
   }
   ok(/\(s\.orgs \|\| \[\]\)\.map\(/.test(page) && /esc\(o\)/.test(page),
      "and so is every extracted organisation name, now that each is also a lookup link");

@@ -2,7 +2,7 @@ import { Router } from "express";
 import { collection, update } from "../lib/store.js";
 import { issueToken, verifyPassword } from "../lib/auth.js";
 import { requireAuth } from "../middleware/auth.js";
-import { hit } from "../lib/ratelimit.js";
+import { hit, clientAddress } from "../lib/ratelimit.js";
 import { validateLogin } from "../../shared/validation.js";
 
 const router = Router();
@@ -31,11 +31,6 @@ const router = Router();
 const FAILURE_WINDOW = 15 * 60_000;
 const PER_ADDRESS = 30;
 const PER_ACCOUNT = 10;
-
-const clientAddress = (req) =>
-  (process.env.TRUST_PROXY === "1"
-    ? String(req.headers["x-forwarded-for"] || "").split(",")[0].trim()
-    : "") || req.ip || req.socket?.remoteAddress || "unknown";
 
 router.post("/login", async (req, res) => {
   const { ok, errors, data } = validateLogin(req.body);

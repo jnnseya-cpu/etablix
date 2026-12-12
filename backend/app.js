@@ -54,6 +54,7 @@ import clientRoutes from "./routes/clients.js";
 import reachRoutes from "./routes/reach.js";
 import { startScheduler } from "./lib/automation.js";
 import { issueChallenge } from "./lib/humancheck.js";
+import { rateLimit } from "./lib/ratelimit.js";
 import { reportError } from "./lib/alerts.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -141,7 +142,17 @@ app.get("/api/health/detail", requireAuth, requireRole(ROLES.ADMIN), (req, res) 
     heartbeat: heartbeatState(),
   });
 });
-app.get("/api/human-check", (req, res) => res.json(issueChallenge())); // anti-bot challenge for the public forms
+/**
+ * The anti-bot challenge for the public forms. Rate-limited, because it was
+ * the one unauthenticated endpoint with no limit on it at all: a challenge is
+ * cheap to issue and the proof-of-work behind it is twelve bits, so this was
+ * the cheapest way to make the process do work and grow its spent-nonce map.
+ * Generous against a person loading two forms in a minute.
+ */
+app.get("/api/human-check",
+  rateLimit({ name: "human-check", windowMs: 60_000, max: 40,
+    message: "Too many requests. Wait a minute and reload the page." }),
+  (req, res) => res.json(issueChallenge()));
 // Every external dependency is bound to its port here, once, before a route
 // can ask for one. A port with nothing bound to it throws rather than falling
 // back, so a missing adapter is found at startup instead of on the first
@@ -187,11 +198,29 @@ app.use("/api", (req, res) => res.status(404).json({ error: "Unknown endpoint." 
 
 // A failing route must answer with JSON, never take the process down.
 // Every 5xx also emails the team through the comms engine (throttled).
+/**
+ * A FAILING ROUTE ANSWERS JSON, AND SAYS NOTHING IT SHOULD NOT.
+ *
+ * This returned err.message for every status, 500 included. A 400 raised
+ * deliberately by a route has a message written for the caller and should
+ * keep it; an unexpected 500 has whatever Node put there — a filesystem path,
+ * a SQLite message naming a column, the text of a failed provider call, a
+ * stack-adjacent detail. That is a free map of the inside of the application,
+ * handed to anybody who can make it throw.
+ *
+ * So: a status a route CHOSE keeps its sentence, because somebody wrote it to
+ * be read. Anything 500 or above gets one fixed line, and the real error goes
+ * to the log and the alert, where the people who need it are.
+ */
 app.use((err, req, res, next) => {
   console.error("Request error:", err);
   reportError(err, `${req.method} ${req.path}`);
   if (res.headersSent) return next(err);
-  res.status(err.status || 500).json({ error: err.message || "Internal error." });
+  const status = Number(err.status || err.statusCode || 500);
+  const chosen = Number.isInteger(status) && status >= 400 && status < 500;
+  res.status(chosen ? status : 500).json({
+    error: chosen ? (err.message || "That request could not be accepted.") : "Internal error.",
+  });
 });
 process.on("unhandledRejection", (err) => {
   console.error("Unhandled rejection:", err);

@@ -21,6 +21,30 @@ document.getElementById("logout").addEventListener("click", () => {
 
 const root = document.getElementById("sig");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/**
+ * A URL THAT CAME FROM SOMEWHERE ELSE, MADE SAFE TO PUT IN AN href.
+ *
+ * esc() stops the value breaking out of the attribute and does nothing at all
+ * about what the attribute then means. Signal titles, item links and contact
+ * pages are read off twenty-five external feeds, so `s.url` is a string this
+ * business does not control, and `href="javascript:..."` is a perfectly
+ * well-escaped attribute that runs code when somebody clicks the headline.
+ *
+ * The Content-Security-Policy blocks javascript: URLs today — script-src is
+ * 'self' with no 'unsafe-inline' — so this is the second lock rather than the
+ * first. It is worth having because the first one is a header that a future
+ * change to the policy could loosen without anybody connecting the two, and
+ * because the check is four lines.
+ *
+ * http and https only. Anything else renders as plain text, not a link.
+ */
+const safeUrl = (u) => {
+  const s = String(u ?? "").trim();
+  if (!/^https?:\/\//i.test(s)) return "";
+  try { const p = new URL(s); return p.protocol === "http:" || p.protocol === "https:" ? s : ""; }
+  catch { return ""; }
+};
 const api = async (path, opts = {}) => {
   const res = await fetch(path, {
     ...opts,
@@ -71,7 +95,7 @@ const lookup = (name) =>
 
 const party = (label, name, note) => name
   ? `<span class="pty"><b>${esc(label)}</b> ${esc(name)}
-       <a href="${esc(lookup(name))}" target="_blank" rel="noopener noreferrer" title="Look up on Companies House">↗</a>${
+       <a href="${esc(safeUrl(lookup(name)))}" target="_blank" rel="noopener noreferrer" title="Look up on Companies House">↗</a>${
        note ? `<i>${esc(note)}</i>` : ""}</span>`
   : "";
 
@@ -80,7 +104,7 @@ function card(s, labels, sectorLabels, stageLabels) {
   const due = s.deadlineAt ? countdown(s.deadlineAt) : null;
   const where = s.stage || "early";
   return `<div class="card ${hot ? "hot" : ""} ${cool ? "cool" : ""}">
-    <h3><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a></h3>
+    <h3><a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a></h3>
     <div class="meta">
       <span class="stage stage-${esc(where)}">${esc(stageLabels[where] || where)}</span>
       <span>${esc(s.sourceName || s.sourceId || "source")}</span>
@@ -97,7 +121,7 @@ function card(s, labels, sectorLabels, stageLabels) {
     </p>` : ""}
     ${(s.orgs || []).length && !s.buyer && !(s.suppliers || []).length
       ? `<p class="orgs"><b>Named in the item:</b> ${(s.orgs || []).map((o) =>
-          `<a href="${esc(lookup(o))}" target="_blank" rel="noopener noreferrer">${esc(o)}</a>`).join(" · ")}
+          `<a href="${esc(safeUrl(lookup(o)))}" target="_blank" rel="noopener noreferrer">${esc(o)}</a>`).join(" · ")}
         <span class="muted">— read as a hint, not a fact. On an award it is usually the contractor, who is the one who needs the compound; check the announcement before you write to anyone.</span></p>`
       : ""}
     ${s.summary ? `<p class="summary">${esc(s.summary.slice(0, 420))}</p>` : ""}
@@ -107,7 +131,7 @@ function card(s, labels, sectorLabels, stageLabels) {
     ${s.contactWithheld ? `<p class="addr withheld">A contact is published on the notice, but it is a person's
       address rather than a role address, so it has not been stored. Open the notice and read it there.</p>` : ""}
     <p class="route">${s.contactUrl
-      ? `Published route in: <a href="${esc(s.contactUrl)}" target="_blank" rel="noopener noreferrer">${esc(s.contactUrl)}</a>`
+      ? `Published route in: <a href="${esc(safeUrl(s.contactUrl))}" target="_blank" rel="noopener noreferrer">${esc(s.contactUrl)}</a>`
       : `<span class="muted">No published route found — find the supplier or contact page yourself before approaching.</span>`}</p>
     <div class="acts">
       <button class="btn-run" data-draft="${esc(s.id)}">Draft the approach</button>

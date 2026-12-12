@@ -20,11 +20,42 @@ const MIN_AGE_MS = 3000;
 const MAX_AGE_MS = 2 * 60 * 60 * 1000;
 const POW_PREFIX = "000"; // 12 bits — ~4k hashes per submission
 
+/**
+ * SPENT NONCES, AND A CEILING ON HOW MANY ARE REMEMBERED.
+ *
+ * A nonce is recorded so a challenge cannot be used twice, and each one was
+ * kept for the full two-hour validity with a sweeper that only removed the
+ * expired. Nothing bounded the map. The proof-of-work is twelve bits —
+ * about four thousand hashes, which is microseconds — so an attacker could
+ * add entries about as fast as they could open connections, and for two hours
+ * none of them were removable. The replay defence was a memory leak with a
+ * tap on it.
+ *
+ * Bounded now, and when the bound is reached the OLDEST spent nonces are
+ * dropped first. Dropping an old one means a challenge issued two hours ago
+ * could in principle be replayed, which is the lesser failure by a wide
+ * margin: the alternative is the process running out of memory, and a
+ * replayed challenge still has to satisfy the honeypot and the rate limit on
+ * the form behind it.
+ */
+const MAX_NONCES = 50_000;
 const usedNonces = new Map(); // nonce → expiry
-setInterval(() => {
+
+function sweepNonces() {
   const now = Date.now();
   for (const [nonce, expiry] of usedNonces) if (expiry < now) usedNonces.delete(nonce);
-}, 10 * 60 * 1000).unref();
+  if (usedNonces.size <= MAX_NONCES) return;
+  // Map preserves insertion order, so the first keys are the oldest.
+  let drop = usedNonces.size - MAX_NONCES;
+  for (const nonce of usedNonces.keys()) {
+    usedNonces.delete(nonce);
+    if (--drop <= 0) break;
+  }
+}
+setInterval(sweepNonces, 10 * 60 * 1000).unref();
+
+/** For the tests and the health view. */
+export const spentNonces = () => usedNonces.size;
 
 const sign = (payload) =>
   crypto.createHmac("sha256", SECRET).update(payload).digest("hex").slice(0, 32);
@@ -38,13 +69,21 @@ export function issueChallenge() {
 /** Returns null when the submission verifies as human, else a failure code. */
 function verify(token, pow) {
   const [ts, nonce, sig] = String(token || "").split(".");
-  if (!ts || !nonce || !sig || sign(`${ts}.${nonce}`) !== sig) return "invalid";
+  if (!ts || !nonce || !sig) return "invalid";
+  // Compared the way the webhook signature is compared. The secret is
+  // per-process and the digest is 128 bits, so this is consistency rather
+  // than a route anybody was going to walk — but one of these files comparing
+  // an HMAC with === and the other not is how the wrong habit spreads.
+  const want = Buffer.from(sign(`${ts}.${nonce}`), "utf8");
+  const got = Buffer.from(String(sig), "utf8");
+  if (want.length !== got.length || !crypto.timingSafeEqual(want, got)) return "invalid";
   const age = Date.now() - parseInt(ts, 36);
   if (!(age >= 0) || age > MAX_AGE_MS) return "invalid";
   if (age < MIN_AGE_MS) return "too_fast";
   const hash = crypto.createHash("sha256").update(`${token}:${String(pow || "").slice(0, 20)}`).digest("hex");
   if (!hash.startsWith(POW_PREFIX)) return "invalid";
   if (usedNonces.has(nonce)) return "invalid";
+  if (usedNonces.size >= MAX_NONCES) sweepNonces();
   usedNonces.set(nonce, Date.now() + MAX_AGE_MS);
   return null;
 }

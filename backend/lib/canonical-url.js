@@ -102,10 +102,28 @@ export function canonicalUrl({ siteUrl = process.env.SITE_URL } = {}) {
     const q = req.originalUrl.indexOf("?");
     const query = q === -1 ? "" : req.originalUrl.slice(q);
 
-    // An absolute Location only when the host or the scheme is changing.
-    // Otherwise stay relative and let the client keep whatever it dialled.
+    /**
+     * AN ABSOLUTE LOCATION USES THE CONFIGURED HOST, NEVER THE REQUEST'S.
+     *
+     * This read `newHost || hostHeader`. newHost is only set when the Host
+     * header matched "www." + the configured host, so it is checked — but the
+     * fallback was the raw header, and the fallback is what ran whenever only
+     * the SCHEME was changing. So a request with Host: evil.example and
+     * X-Forwarded-Proto: http was answered with
+     *
+     *     301 Location: https://evil.example/whatever-path-was-asked-for
+     *
+     * which is an open redirect wearing this site's address: a link that
+     * reads as etablix.com in an email and lands somewhere else. It needs
+     * only a proxy that passes an unknown Host through, or any direct reach
+     * to the container.
+     *
+     * The canonical host comes from SITE_URL and is the only host this
+     * middleware will ever send anybody to. Nothing from the request decides
+     * where a visitor is pointed.
+     */
     const location = (newHost || newProto)
-      ? `${newProto || proto}://${newHost || hostHeader}${target}${query}`
+      ? `${newProto || proto}://${newHost || host}${target}${query}`
       : `${target}${query}`;
 
     res.setHeader("Cache-Control", "no-cache");

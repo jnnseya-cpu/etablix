@@ -23,6 +23,23 @@ import path from "node:path";
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "etablix-ratelimit-"));
 process.env.ETABLIX_DATA_DIR = TMP;      // BEFORE the import: read at load time
 
+/*
+ * THE ADDRESS GUARD, OPENED FOR THIS PROCESS BEFORE THE MODULE LOADS.
+ *
+ * The fetcher refuses loopback, private and link-local addresses, and refuses
+ * a name that resolves nowhere — see the SSRF note in
+ * backend/lib/signals/fetch.js. These cases mock global.fetch and address
+ * "limiter.test", which resolves nowhere, so the guard would refuse them
+ * before the mock was ever reached.
+ *
+ * Set on the ENVIRONMENT rather than by calling allowPrivateHostsForTests(),
+ * because two cases below re-import the module with a cache-busting query to
+ * get a fresh instance, and a function call cannot reach an instance that
+ * does not exist yet. The variable is read at module init, so every instance
+ * gets it. It is ignored when NODE_ENV=production.
+ */
+process.env.ETABLIX_ALLOW_PRIVATE_FETCH = "1";
+
 const F = await import("../lib/signals/fetch.js");
 const HOSTS = path.join(TMP, "signals-hosts.json");
 

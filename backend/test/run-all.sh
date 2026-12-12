@@ -28,7 +28,7 @@ cleanup() {
 trap cleanup EXIT
 
 echo "=== unit ==="
-for t in clientflow.test delivery-models.test public-claims.test comment-form.test brand-naming.test tendercheck.test positionguard.test bidprogramme.test estimateofrecord.test practitioner.test trendintel.test trendintel-embedded.test agentos.test agentos-controls.test agentos-aggregates.test lock.test approach-brief.test credentials.test ratelimit.test retired-urls.test workingdays.test pricing.test tenderpack.test seo.test editorial.test reach.test deletion.test bidcheck.test controlcheck.test interfacecheck.test challengecheck.test platformwrite.test engines.test preflight.test mobile.test contrast.test after-login.test samplecopy.test l7-properties.test l7-kernel.test l7-engines.test l7-runtime.test architecture.test boundaries.test security.test autofix.test mock.test indexnow.test deploy.test mail.test backup.test backup-stamp.test vendor-silence.test signals.test contracthunt.test misclassification.test accreditations.test queuenoise.test bid-documents.test render-brief.test bid-documents.test pipeline.test concurrent.test store-kill.test; do
+for t in clientflow.test delivery-models.test public-claims.test comment-form.test brand-naming.test tendercheck.test positionguard.test bidprogramme.test estimateofrecord.test practitioner.test trendintel.test trendintel-embedded.test agentos.test agentos-controls.test agentos-aggregates.test lock.test approach-brief.test credentials.test ratelimit.test retired-urls.test workingdays.test pricing.test tenderpack.test seo.test editorial.test reach.test deletion.test bidcheck.test controlcheck.test interfacecheck.test challengecheck.test platformwrite.test engines.test preflight.test mobile.test contrast.test after-login.test samplecopy.test l7-properties.test l7-kernel.test l7-engines.test l7-runtime.test architecture.test boundaries.test security.test hardening.test autofix.test mock.test indexnow.test deploy.test mail.test backup.test backup-stamp.test vendor-silence.test signals.test contracthunt.test misclassification.test accreditations.test queuenoise.test bid-documents.test render-brief.test bid-documents.test pipeline.test concurrent.test store-kill.test; do
   printf '  %-22s ' "$t"
   if node "backend/test/$t.mjs" > "$LOGS/$t.log" 2>&1; then echo "ok"; else echo "FAILED  → $LOGS/$t.log"; fail=1; fi
 done
@@ -36,6 +36,11 @@ done
 MOCK_PORT=$MOCK_PORT MOCK_DELAY=${MOCK_DELAY:-200} MOCK_LOG="$LOGS/mock-log.json" node backend/test/mock-anthropic.mjs > "$LOGS/mock.log" 2>&1 &
 MOCK=$!
 echo '[]' > "$DATA/signals-sources.json"
+# The signals fetcher refuses loopback, private and link-local addresses — see
+# the SSRF note in backend/lib/signals/fetch.js. The end-to-end tests stand a
+# feed server up on 127.0.0.1 and sweep it through the API, so the guard is
+# opened for the test server only. It is IGNORED when NODE_ENV=production.
+ETABLIX_ALLOW_PRIVATE_FETCH=1 \
 ETABLIX_DATA_DIR=$DATA PORT=$PORT SITE_URL=http://localhost:$PORT \
   ETABLIX_SIGNALS_SOURCES="$DATA/signals-sources.json" \
   ANTHROPIC_BASE_URL=http://127.0.0.1:$MOCK_PORT ANTHROPIC_API_KEY=mock-key \

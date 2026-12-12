@@ -40,4 +40,21 @@ VOLUME ["/app/backend/data"]
 ENV NODE_ENV=production
 EXPOSE 3000
 
+# NOT ROOT. The image ran as uid 0 because nothing said otherwise, which is
+# the default and is wrong: this process parses PDFs, spreadsheets and Word
+# files that arrive from public forms, and fetches twenty-five external sites.
+# Those are the two places where somebody else's data meets a parser, and the
+# whole value of a container boundary is that getting code to run inside one
+# is not the same as owning it. As root it very nearly is — every file in the
+# image is writable, including the application's own source and the mounted
+# data volume.
+#
+# node:22-alpine already ships an unprivileged `node` user (uid 1000). The
+# data directory is chowned to it because the volume is mounted over that
+# path and the process has to be able to write the database into it. An
+# existing deployment whose volume is owned by root needs one command once:
+#   docker run --rm -v etablix-data:/d alpine chown -R 1000:1000 /d
+RUN mkdir -p /app/backend/data && chown -R node:node /app
+USER node
+
 CMD ["node", "backend/server.js"]

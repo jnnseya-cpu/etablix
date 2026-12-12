@@ -24,6 +24,30 @@ const token = sessionStorage.getItem("etablix.token");
   });
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/**
+ * A URL THAT CAME FROM SOMEWHERE ELSE, MADE SAFE TO PUT IN AN href.
+ *
+ * esc() stops the value breaking out of the attribute and does nothing at all
+ * about what the attribute then means. Signal titles, item links and contact
+ * pages are read off twenty-five external feeds, so `s.url` is a string this
+ * business does not control, and `href="javascript:..."` is a perfectly
+ * well-escaped attribute that runs code when somebody clicks the headline.
+ *
+ * The Content-Security-Policy blocks javascript: URLs today — script-src is
+ * 'self' with no 'unsafe-inline' — so this is the second lock rather than the
+ * first. It is worth having because the first one is a header that a future
+ * change to the policy could loosen without anybody connecting the two, and
+ * because the check is four lines.
+ *
+ * http and https only. Anything else renders as plain text, not a link.
+ */
+const safeUrl = (u) => {
+  const s = String(u ?? "").trim();
+  if (!/^https?:\/\//i.test(s)) return "";
+  try { const p = new URL(s); return p.protocol === "http:" || p.protocol === "https:" ? s : ""; }
+  catch { return ""; }
+};
   const n = (v) => Number(v || 0).toLocaleString("en-GB");
   const band = (s) => (s >= 95 ? "good" : s >= 90 ? "mid" : "bad");
 
@@ -93,7 +117,7 @@ const token = sessionStorage.getItem("etablix.token");
         <div class="table-wrap"><table>
           <thead><tr><th>Post</th><th>Published</th><th class="n">Score</th><th class="n">Views</th><th class="n">Crawlers</th><th>First crawl</th></tr></thead>
           <tbody>${ed.live.map((p) => `<tr>
-            <td><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a></td>
+            <td><a href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener">${esc(p.title)}</a></td>
             <td>${esc(p.published)}</td>
             <td class="n"><span class="score ${band(p.score)}">${p.score ?? "—"}</span></td>
             <td class="n">${n(p.views)}</td>

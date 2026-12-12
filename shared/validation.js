@@ -8,8 +8,23 @@ import { SECTORS, SERVICES, CAPABILITIES, CAPABILITIES_MAX } from "./constants.j
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_RE = /^[+\d][\d\s().-]{6,19}$/;
 
+/**
+ * THE LONGEST ADDRESS ANYBODY HAS. RFC 5321 says 254 octets for a forward
+ * path, and nothing legitimate comes close.
+ *
+ * This had no bound at all, and the login limiter keys its failure counter on
+ * the submitted address — so a two-hundred-kilobyte "address" was a
+ * two-hundred-kilobyte Map key, one request each, and the component meant to
+ * stop a flood was the thing the flood consumed. The bound belongs here as
+ * well as in the limiter: an unbounded address is wrong before anybody counts
+ * anything with it.
+ */
+export const MAX_EMAIL_CHARS = 254;
+
 export function isEmail(value) {
-  return typeof value === "string" && EMAIL_RE.test(value.trim());
+  if (typeof value !== "string") return false;
+  const v = value.trim();
+  return v.length <= MAX_EMAIL_CHARS && EMAIL_RE.test(v);
 }
 
 export function isPhone(value) {

@@ -36,6 +36,30 @@ async function api(path, options = {}) {
 }
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+/**
+ * A URL THAT CAME FROM SOMEWHERE ELSE, MADE SAFE TO PUT IN AN href.
+ *
+ * esc() stops the value breaking out of the attribute and does nothing at all
+ * about what the attribute then means. Signal titles, item links and contact
+ * pages are read off twenty-five external feeds, so `s.url` is a string this
+ * business does not control, and `href="javascript:..."` is a perfectly
+ * well-escaped attribute that runs code when somebody clicks the headline.
+ *
+ * The Content-Security-Policy blocks javascript: URLs today — script-src is
+ * 'self' with no 'unsafe-inline' — so this is the second lock rather than the
+ * first. It is worth having because the first one is a header that a future
+ * change to the policy could loosen without anybody connecting the two, and
+ * because the check is four lines.
+ *
+ * http and https only. Anything else renders as plain text, not a link.
+ */
+const safeUrl = (u) => {
+  const s = String(u ?? "").trim();
+  if (!/^https?:\/\//i.test(s)) return "";
+  try { const p = new URL(s); return p.protocol === "http:" || p.protocol === "https:" ? s : ""; }
+  catch { return ""; }
+};
 const money = (n) => "£" + Number(n || 0).toLocaleString("en-GB");
 const pill = (v, cls = "") => `<span class="pill ${cls}">${esc(v)}</span>`;
 const block = (title, inner) => `<div class="section-block"><h3>${title}</h3>${inner}</div>`;
@@ -1863,7 +1887,7 @@ async function cosDps() {
       <td><b>${esc(d.name)}</b><div class="muted">${esc(d.buyer || "")}</div>
         ${d.fit ? `<div class="muted" style="margin-top:5px;font-size:0.8rem;">${esc(d.fit)}</div>` : ""}</td>
       <td>${esc(d.lot || "—")}<div class="muted" style="margin-top:4px;">${esc(d.value || "")}${d.location ? ` · ${esc(d.location)}` : ""}</div></td>
-      <td>${d.portalUrl ? `<a href="${esc(d.portalUrl)}" target="_blank" rel="noopener">${esc(d.portal || "Portal")}</a>` : esc(d.portal || "—")}
+      <td>${d.portalUrl ? `<a href="${esc(safeUrl(d.portalUrl))}" target="_blank" rel="noopener">${esc(d.portal || "Portal")}</a>` : esc(d.portal || "—")}
         ${d.reference ? `<div class="muted" style="margin-top:4px;font-size:0.76rem;">Ref ${esc(d.reference)}</div>` : ""}</td>
       <td>${closing(d)}</td>
       <td>${gap(d)}</td>

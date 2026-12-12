@@ -55,6 +55,37 @@ router.post("/:id/pqq/send", requireAuth, requireRole(...ACCESS.DELIVERY_FINANCE
 });
 
 /** GET /api/subcontractors/pqq — no token: point at the emailed link, not "Unknown endpoint". */
+/**
+ * THE PORTAL LINK IS A CREDENTIAL, NOT AN ALLOWANCE.
+ *
+ * Three of these routes accepted uploads — the PQQ return, a priced quote and
+ * a payment application — behind a token and nothing else. acceptDocuments
+ * takes twenty files at twenty-five megabytes, so one request is half a
+ * gigabyte written to the data volume, and there was no limit on how many
+ * requests. Anyone ever sent a portal link, or anyone who found one in a
+ * forwarded email, could fill the disk at the speed of their connection; and
+ * a full disk stops the SQLite store, which stops everything.
+ *
+ * Counted per LINK first, because a portal is one supplier answering one
+ * enquiry and several suppliers behind one corporate proxy must not share an
+ * allowance. Then per address, set high enough that only a machine meets it.
+ */
+const portalUploadGate = [
+  rateLimit({
+    name: "supplier-portal-upload-link",
+    windowMs: 10 * 60_000,
+    max: 30,
+    keyOf: (req) => String(req.params.token || "").slice(0, 64),
+    message: "Too many uploads on this link. Wait ten minutes, or email contact@etablix.com.",
+  }),
+  rateLimit({
+    name: "supplier-portal-upload-address",
+    windowMs: 10 * 60_000,
+    max: 120,
+    message: "Too many uploads from this address. Wait ten minutes and try again.",
+  }),
+];
+
 router.get(["/pqq", "/pqq/"], (req, res) => {
   res.status(404).json({ error: "This questionnaire opens from the personal link in your invitation email (etablix.com/pqq?t=…). Contact contact@etablix.com if you need a new one." });
 });
@@ -74,7 +105,7 @@ router.get("/pqq/:token", (req, res) => {
 });
 
 /** POST /api/subcontractors/pqq/:token — public: submit answers + documents (multipart). */
-router.post("/pqq/:token", acceptDocuments, async (req, res) => {
+router.post("/pqq/:token", ...portalUploadGate, acceptDocuments, async (req, res) => {
   const application = findByPqqToken(req.params.token);
   if (!application) return res.status(404).json({ error: "This questionnaire link is invalid or has expired." });
 
@@ -238,7 +269,7 @@ router.get("/portal/:token/engagements/:eid/files/:stored", (req, res) => {
 });
 
 /** POST .../engagements/:eid/quote — public: submit the priced return (multipart). */
-router.post("/portal/:token/engagements/:eid/quote", acceptDocuments, async (req, res) => {
+router.post("/portal/:token/engagements/:eid/quote", ...portalUploadGate, acceptDocuments, async (req, res) => {
   const application = findByPortalToken(req.params.token);
   if (!application) return res.status(404).json({ error: "This portal link is invalid." });
   const engagement = collection("engagements").find((e) => e.id === req.params.eid && e.supplierId === application.id);
@@ -299,7 +330,7 @@ router.post("/portal/:token/onboarding", async (req, res) => {
 });
 
 /** POST /api/subcontractors/portal/:token/applications — public: raise an application for payment (multipart, evidence). */
-router.post("/portal/:token/applications", acceptDocuments, async (req, res) => {
+router.post("/portal/:token/applications", ...portalUploadGate, acceptDocuments, async (req, res) => {
   const application = findByPortalToken(req.params.token);
   if (!application) return res.status(404).json({ error: "This portal link is invalid." });
   if (!application.onboarding) return res.status(400).json({ error: "Complete onboarding before raising an application for payment." });

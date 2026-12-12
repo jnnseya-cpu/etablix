@@ -170,6 +170,7 @@ console.log("\n=== the tests that read the pages are exempt BY NAME, with the re
     "contrast.test.mjs": "computes contrast ratios from the stylesheet and the pages",
     "brand-naming.test.mjs": "reads every published page for the strapline and the group link",
     "public-claims.test.mjs": "reads every published page for a claim not held",
+    "hardening.test.mjs": "checks that a url coming off an external feed is scheme-checked and not merely escaped before it reaches an href, which can only be read in the page script that builds the href",
     "after-login.test.mjs": "checks what a signed-in page shows",
     "canonical.e2e.mjs": "resolves every canonical against the files behind them",
     "indexnow.test.mjs": "submits published URLs, so it reads which exist",

@@ -10,7 +10,7 @@
 
 import { Router } from "express";
 import { collection, insert, update, persist, recordLedger, id as newId } from "../lib/store.js";
-import { validateRisk, API_SCOPES, RISK_CATEGORIES, RISK_STATUS } from "../lib/veryx.js";
+import { validateRisk, matchApiKey, API_SCOPES, RISK_CATEGORIES, RISK_STATUS } from "../lib/veryx.js";
 import { validateActivity, nextRef } from "../lib/construx.js";
 import { emitWebhook, subscribe, unsubscribe, subscriptions, EVENTS } from "../lib/webhooks.js";
 
@@ -23,17 +23,23 @@ function requireApiKey(requiredScope) {
     const raw = header.startsWith("Bearer ")
       ? header.slice(7)
       : req.headers["x-api-key"];
-    // A revoked key is excluded here rather than relying on its scopes being
-    // emptied: /ping and /scopes require no scope, so an emptied key would
-    // still have answered them and reported itself live.
-    const apiKey = collection("apiKeys").find((k) => k.key === raw && k.revoked !== true);
+    // A revoked key is excluded inside matchApiKey rather than relying on its
+    // scopes being emptied: /ping and /scopes require no scope, so an emptied
+    // key would still have answered them and reported itself live.
+    //
+    // The comparison is against a stored HASH, in constant time. See
+    // matchApiKey in lib/veryx.js for why the keys are no longer in the clear.
+    const apiKey = matchApiKey(collection("apiKeys"), raw);
     if (!apiKey) {
       return res.status(401).json({ error: "Invalid or missing API key." });
     }
     if (apiKey.used >= apiKey.monthlyQuota) {
       return res.status(429).json({ error: "Monthly API quota exceeded." });
     }
-    if (requiredScope && !apiKey.scopes.includes(requiredScope)) {
+    // A key with no scopes array is a malformed row, not a key with every
+    // scope: .includes on undefined threw and answered 500, which reads to a
+    // caller as "the server is broken" rather than "your key cannot do this".
+    if (requiredScope && !(Array.isArray(apiKey.scopes) ? apiKey.scopes : []).includes(requiredScope)) {
       return res
         .status(403)
         .json({ error: `Key is missing required scope: ${requiredScope}` });

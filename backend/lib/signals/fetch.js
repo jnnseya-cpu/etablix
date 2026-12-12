@@ -20,6 +20,8 @@
  * No third-party service, no API key, no dependency outside Node.
  */
 import { setTimeout as sleep } from "node:timers/promises";
+import dns from "node:dns/promises";
+import net from "node:net";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -54,6 +56,173 @@ const MIN_INTERVAL = 5000;        // never hit the same host faster than this
 const ROBOTS_TTL = 24 * 3600_000;
 const MAX_BYTES = 2_000_000;      // a listing page; anything larger is not one
 const TIMEOUT_MS = 20_000;
+/** robots.txt is a short text file. Anything claiming otherwise is not one. */
+const MAX_ROBOTS_BYTES = 128_000;
+/** Redirects are followed by hand, so each hop can be checked. */
+const MAX_REDIRECTS = 5;
+
+/**
+ * THE WATCHER FETCHES URLS IT DID NOT CHOOSE, AND THAT IS THE WHOLE PROBLEM.
+ *
+ * Two routes in, and the second one is not obvious:
+ *
+ *   1. PAGINATION. sweep() reads `links.next` out of the JSON a source just
+ *      returned and fetches it. The body decides the next URL, so a source
+ *      that is compromised, or merely served over plain http and tampered
+ *      with in transit, answers {"links":{"next":"http://169.254.169.254/..."}}
+ *      and this process fetches the cloud instance metadata — then parses it
+ *      into the reading queue, where a person can read it.
+ *   2. REDIRECTS. `redirect: "follow"` let Node chase a 302 wherever it
+ *      pointed, so even a source nobody has touched could be made to walk
+ *      this request to http://127.0.0.1:3000/api/... — a request that arrives
+ *      from the machine itself.
+ *
+ * A fetcher that will go anywhere is a hole punched through the network
+ * boundary from outside, and it does not matter that twenty-five feeds are
+ * well behaved. So: the scheme, the port and the ADDRESS are checked before
+ * every request, and the check runs again on every redirect hop.
+ *
+ * WHAT THIS DOES NOT CLOSE, stated rather than left to be found. The name is
+ * resolved here and resolved again by fetch(), so a DNS answer that changes
+ * between the two gets through — classic rebinding. Shutting that properly
+ * means pinning the socket to the address that was checked, which Node's
+ * fetch does not expose. The remaining exposure is a host whose authoritative
+ * DNS is controlled by an attacker AND whose TTL is short enough; the literal
+ * addresses, the redirect chain and the metadata endpoints are all closed.
+ */
+const BLOCKED_PORTS = new Set([22, 23, 25, 110, 143, 445, 3306, 5432, 6379, 9200, 11211, 27017]);
+
+/**
+ * THE ONE WAY PAST THE GUARD, AND WHY IT IS NOT AN ENVIRONMENT VARIABLE.
+ *
+ * The suite stands a real HTTP server up on 127.0.0.1 and points a test feed
+ * at it, which is the right way to test a fetcher and is exactly what the
+ * guard above refuses. Something has to give.
+ *
+ * TWO FORMS, ONE PROPERTY. The end-to-end suite drives the sweep through
+ * POST /api/signals/sweep, so the fetch happens in the SERVER process and no
+ * function the test file calls can reach it — that form has to be an
+ * environment variable. The unit tests call politeFetch directly and are
+ * better served by a function.
+ *
+ * WHAT MAKES EITHER SAFE IS NOT WHICH ONE IT IS. The bug this guard shipped
+ * alongside was armed by TRUST_PROXY=1 — a switch whose own comment invited
+ * an operator to set it, and which silently disabled the login rate limiter
+ * when they did. The fault there was not that it was a variable; it was that
+ * setting it in production worked. So the property both forms hold is that
+ * THEY CANNOT BE ON IN PRODUCTION:
+ *
+ *   · the function throws, so a developer calling it in a live path finds out
+ *     at the moment they try rather than a year later;
+ *   · the variable is IGNORED, loudly, because a container that refuses to
+ *     boot over a stray env var is an outage, and leaving the guard on is the
+ *     safe direction to fail.
+ *
+ * The scheme and credential checks are never relaxed by either: file:// and
+ * user:pass@ have no legitimate use in this fetcher at all.
+ */
+const PRODUCTION = () => process.env.NODE_ENV === "production";
+
+let privateHostsAllowed = (() => {
+  if (process.env.ETABLIX_ALLOW_PRIVATE_FETCH !== "1") return false;
+  if (PRODUCTION()) {
+    console.warn(
+      "[signals] ETABLIX_ALLOW_PRIVATE_FETCH=1 is set and is being IGNORED because NODE_ENV=production. " +
+      "The fetcher will not reach loopback, private or link-local addresses on a live installation. Remove it from the environment file."
+    );
+    return false;
+  }
+  console.warn("[signals] ETABLIX_ALLOW_PRIVATE_FETCH=1 — the fetcher may reach private addresses. For tests only.");
+  return true;
+})();
+
+export function allowPrivateHostsForTests() {
+  if (PRODUCTION()) {
+    throw new Error(
+      "allowPrivateHostsForTests() refuses to run in production. The fetcher's address guard is not optional on a live installation."
+    );
+  }
+  privateHostsAllowed = true;
+}
+
+/** Put the guard back on, whatever the environment says. */
+export function requirePublicHosts() {
+  privateHostsAllowed = false;
+}
+
+/** Is this a literal address nobody on the public internet can be reached at? */
+export function privateAddress(host) {
+  const h = String(host || "").replace(/^\[|\]$/g, "");
+  if (net.isIPv4(h)) {
+    const [a, b] = h.split(".").map(Number);
+    if (a === 10 || a === 127 || a === 0) return true;            // private, loopback, "this host"
+    if (a === 172 && b >= 16 && b <= 31) return true;             // private
+    if (a === 192 && b === 168) return true;                      // private
+    if (a === 169 && b === 254) return true;                      // link-local AND 169.254.169.254
+    if (a === 100 && b >= 64 && b <= 127) return true;            // carrier NAT
+    if (a >= 224) return true;                                    // multicast and reserved
+    return false;
+  }
+  if (net.isIPv6(h)) {
+    const x = h.toLowerCase();
+    if (x === "::1" || x === "::") return true;
+    if (x.startsWith("fe80") || x.startsWith("fc") || x.startsWith("fd")) return true; // link-local, unique-local
+    /**
+     * AN IPv4 ADDRESS WEARING AN IPv6 COAT, IN BOTH SPELLINGS.
+     *
+     * ::ffff:127.0.0.1 is the readable one. The URL parser normalises it to
+     * ::ffff:7f00:1 — the same address written as two hex groups — and the
+     * first version of this check only looked for dotted quads, so the
+     * normalised form fell through. It was still refused, because the name
+     * then failed to resolve, and being refused for the wrong reason is how a
+     * guard passes its own test and misses the next spelling.
+     */
+    const dotted = x.match(/(\d+\.\d+\.\d+\.\d+)$/);
+    if (dotted) return privateAddress(dotted[1]);
+    const mapped = x.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+    if (mapped) {
+      const hi = parseInt(mapped[1], 16);
+      const lo = parseInt(mapped[2], 16);
+      return privateAddress(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
+    }
+    return false;
+  }
+  return false;
+}
+
+/** The hostname with IPv6 brackets removed, which is what net.isIP wants. */
+const bare = (hostname) => String(hostname || "").replace(/^\[|\]$/g, "");
+
+/**
+ * May this URL be fetched at all? Returns null when it may, else the reason.
+ *
+ * Called before the first request and again for every redirect target.
+ */
+export async function refuseUrl(url) {
+  let u;
+  try { u = new URL(url); } catch { return "not a url"; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return "unsupported scheme";
+  if (u.username || u.password) return "credentials in the url";
+  if (privateHostsAllowed) return null;
+  const port = Number(u.port || (u.protocol === "https:" ? 443 : 80));
+  if (BLOCKED_PORTS.has(port)) return `port ${port} is not a web port`;
+  if (privateAddress(u.hostname)) return `${u.hostname} is not a public address`;
+  // metadata services are reached by name as often as by address
+  if (/(^|\.)(localhost|localdomain|internal|local|metadata\.google\.internal)$/i.test(u.hostname)) {
+    return `${u.hostname} is not a public host`;
+  }
+  if (net.isIP(bare(u.hostname))) return null; // already checked as a literal
+  let addrs;
+  try {
+    addrs = await dns.lookup(u.hostname, { all: true, verbatim: true });
+  } catch (err) {
+    return `${u.hostname} does not resolve (${err.code || err.message})`;
+  }
+  if (!addrs.length) return `${u.hostname} does not resolve`;
+  const bad = addrs.find((a) => privateAddress(a.address));
+  if (bad) return `${u.hostname} resolves to ${bad.address}, which is not a public address`;
+  return null;
+}
 
 const robotsCache = new Map();    // host -> { at, rules }
 const lastHit = new Map();        // host -> timestamp
@@ -195,7 +364,10 @@ async function robotsFor(origin) {
     // 404 means no robots.txt, which means everything is permitted. A 5xx
     // means the host could not tell us, and the conservative reading of a
     // host that cannot answer is to stay out until it can.
-    if (res.status === 200) groups = parseRobots(await res.text());
+    // READ WITH A CEILING. This was an unbounded res.text(): a host that
+    // answers robots.txt with a gigabyte of anything took the process down,
+    // and robots.txt is the one request made to a host nobody has vetted.
+    if (res.status === 200) groups = parseRobots((await res.text()).slice(0, MAX_ROBOTS_BYTES));
     else if (res.status >= 500) closed = "the host could not serve robots.txt (5xx)";
   } catch (err) {
     // UNREACHABLE IS NOT THE SAME AS FORBIDDEN, AND SAYING SO MATTERS.
@@ -224,7 +396,8 @@ async function robotsFor(origin) {
 export async function politeFetch(url, { now = Date.now } = {}) {
   let u;
   try { u = new URL(url); } catch { return { ok: false, reason: "not a url" }; }
-  if (u.protocol !== "https:" && u.protocol !== "http:") return { ok: false, reason: "unsupported scheme" };
+  const refused = await refuseUrl(url);
+  if (refused) return { ok: false, refused: true, reason: refused };
 
   // A COOLING HOST COSTS NOTHING, NOT EVEN ROBOTS.TXT. Checking robots first
   // would spend a request on the very host that has asked us to stop, which is
@@ -262,7 +435,28 @@ export async function politeFetch(url, { now = Date.now } = {}) {
   if (prior.lastModified) headers["if-modified-since"] = prior.lastModified;
 
   try {
-    const res = await fetch(url, { headers, redirect: "follow", signal: AbortSignal.timeout(TIMEOUT_MS) });
+    /**
+     * FOLLOWED BY HAND, SO EVERY HOP IS CHECKED.
+     *
+     * redirect: "follow" checks the address once and then goes wherever it is
+     * sent, which makes the guard above decoration: one 302 and the request
+     * lands on the loopback interface. "manual" costs a short loop and makes
+     * the check mean what it says.
+     */
+    let res;
+    let target = url;
+    for (let hop = 0; ; hop += 1) {
+      res = await fetch(target, { headers, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS) });
+      if (![301, 302, 303, 307, 308].includes(res.status)) break;
+      const location = res.headers.get("location");
+      if (!location) break;
+      if (hop >= MAX_REDIRECTS) return { ok: false, reason: `more than ${MAX_REDIRECTS} redirects` };
+      let next;
+      try { next = new URL(location, target).toString(); } catch { return { ok: false, reason: "redirected to something that is not a url" }; }
+      const no = await refuseUrl(next);
+      if (no) return { ok: false, refused: true, reason: `redirected to a target that was refused: ${no}` };
+      target = next;
+    }
     if (res.status === 304) return { ok: true, status: 304, notModified: true, body: "" };
     const etag = res.headers.get("etag");
     const lastModified = res.headers.get("last-modified");
@@ -309,7 +503,14 @@ export async function politeFetch(url, { now = Date.now } = {}) {
     if (Number((hosts()[u.host] || {}).strikes || 0)) rememberHost(u.host, { strikes: 0, until: 0, why: null });
 
     const reader = res.body?.getReader();
-    if (!reader) return { ok: true, status: res.status, body: (await res.text()).slice(0, MAX_BYTES) };
+    // Slicing AFTER res.text() has already bought the whole body is not a
+    // ceiling. There is no stream to meter here, so refuse the oversized one
+    // on its declared length and read only what is within the cap.
+    if (!reader) {
+      const declared = Number(res.headers.get("content-length") || 0);
+      if (declared > MAX_BYTES) return { ok: false, reason: `body is ${declared} bytes, over the ${MAX_BYTES} cap` };
+      return { ok: true, status: res.status, body: (await res.text()).slice(0, MAX_BYTES) };
+    }
     const chunks = [];
     let size = 0;
     for (;;) {
@@ -327,6 +528,11 @@ export async function politeFetch(url, { now = Date.now } = {}) {
 
 /** Test seam: forget what has been cached about hosts and pages. */
 export function resetFetchState() {
+  // The address guard is deliberately NOT touched here. resetFetchState()
+  // forgets what has been learned about hosts between cases, and a unit test
+  // that opened the seam once at the top of the file would otherwise have it
+  // taken away by the first reset. A test that wants the guard back on calls
+  // requirePublicHosts(), and every test file is its own process anyway.
   robotsCache.clear();
   lastHit.clear();
   conditional.clear();

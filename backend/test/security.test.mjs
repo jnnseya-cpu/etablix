@@ -210,6 +210,37 @@ console.log("\n=== 11 · the automated fixer is inside the fence, not outside it
  *
  *  6. LOGS ARE NOT SHIPPED OFF THE HOST. An attacker with host access can edit
  *     them, so they are evidence of ordinary faults and not of an intrusion.
+ *
+ *  7. DNS REBINDING AGAINST THE SIGNALS FETCHER. The address guard in
+ *     lib/signals/fetch.js resolves the host, checks every answer, and then
+ *     fetch() resolves it again — so a name whose authoritative DNS is
+ *     controlled by an attacker, with a short enough TTL, can answer public
+ *     the first time and private the second. Closing it means pinning the
+ *     socket to the address that was checked, which Node's fetch does not
+ *     expose. The literal addresses, the metadata hostnames, the redirect
+ *     chain and the non-web ports are all closed; this is what is left.
+ *
+ *  8. ONE PROCESS, SO THE RATE LIMITS ARE PER PROCESS. lib/ratelimit.js holds
+ *     its buckets in memory. That is correct for one container and wrong the
+ *     day a second instance is run, when every limit doubles — the login
+ *     failure counter included. It is written down in that file too. Moving to
+ *     a shared store is the price of horizontal scaling.
+ *
+ *  9. API KEYS MINTED BEFORE 12 DECEMBER 2026 ARE STILL PLAIN TEXT IN THE
+ *     STORE. New keys are stored as a SHA-256 and matched in constant time;
+ *     existing rows are still accepted on their plaintext value, deliberately,
+ *     because a deploy that locks an installation out of its own API is not a
+ *     security improvement. plaintextApiKeys() counts them. They are closed by
+ *     rotating each one, which no code can do on the holder's behalf.
+ *     Owner: Justin Nseya.
+ *
+ * 10. A SESSION TOKEN TRAVELS IN THE QUERY STRING of a file download, because
+ *     a browser sends no Authorization header on a plain navigation. It is a
+ *     full 12-hour API credential, so it reaches proxy logs, browser history
+ *     and anything that reads a URL. Referrer-Policy keeps it out of the
+ *     Referer sent to another origin, which is the leak that matters most. The
+ *     proper fix is a short-lived token scoped to one file, and it is not
+ *     built. Owner: Justin Nseya.
  */
 console.log("\n=== the residual risk is written down rather than implied ===\n");
 {
@@ -223,6 +254,10 @@ console.log("\n=== the residual risk is written down rather than implied ===\n")
     ["NO MULTI-FACTOR", "a correct password is sufficient, which is the largest single gap"],
     ["NO INDEPENDENT PENETRATION TEST", "self-assessment is the weakest form of assurance, and a PQQ asking for a report gets the truth"],
     ["LOGS ARE NOT SHIPPED", "an attacker with host access can edit them"],
+    ["DNS REBINDING", "the fetcher's address guard resolves twice and cannot pin the socket"],
+    ["ONE PROCESS, SO THE RATE LIMITS ARE PER PROCESS", "every limit doubles the day a second instance is run"],
+    ["API KEYS MINTED BEFORE", "keys older than the change are still plaintext until they are rotated"],
+    ["A SESSION TOKEN TRAVELS IN THE QUERY STRING", "a download link carries a full 12-hour credential"],
   ]) ok(new RegExp(must[0]).test(self), `and names it: ${must[1]}`);
 }
 

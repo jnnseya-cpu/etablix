@@ -20,7 +20,7 @@ import { isConnected, platformFetch, publicIntegration } from "../lib/platforms.
 import { portfolio } from "../lib/portfolio.js";
 import { workload, allocationRows, people, DEPARTMENTS } from "../lib/resources.js";
 import { ACCESS } from "../../shared/constants.js";
-import { validateRisk, RISK_CATEGORIES, RISK_STATUS, API_SCOPES, SCOPE_NAMES, writeScopes } from "../lib/veryx.js";
+import { validateRisk, RISK_CATEGORIES, RISK_STATUS, API_SCOPES, SCOPE_NAMES, writeScopes, hashApiKey, apiKeyPreview} from "../lib/veryx.js";
 import { nextRef } from "../lib/construx.js";
 import { emitWebhook } from "../lib/webhooks.js";
 import crypto from "node:crypto";
@@ -223,7 +223,7 @@ router.get("/usage", safe(async (req, res) => {
   }
   const keys = collection("apiKeys").map((k) => ({
     id: k.id,
-    keyPreview: `${k.key.slice(0, 11)}…`,
+    keyPreview: apiKeyPreview(k),
     workspace: k.workspace,
     env: k.env,
     scopes: k.scopes,
@@ -416,8 +416,14 @@ router.post("/keys", requireRole("admin"), (req, res) => {
   if (faults.length) return res.status(400).json({ error: faults[0], faults });
 
   const key = `vx_${env === "sandbox" ? "test" : "live"}_${crypto.randomBytes(20).toString("hex")}`;
+  /**
+   * THE KEY ITSELF IS NOT WRITTEN DOWN. Only its SHA-256 and the first eleven
+   * characters, which is what the console needs to tell one row from another.
+   * The response below is the one and only time the key exists outside the
+   * caller's hands — which is what the warning already claimed, and now is.
+   */
   const row = insert("apiKeys", {
-    id: newId(), key, workspace, env, scopes: wanted,
+    id: newId(), keyHash: hashApiKey(key), keyPrefix: key.slice(0, 11), workspace, env, scopes: wanted,
     monthlyQuota: Math.round(quota), used: 0, acuBalance: Math.round(acu),
     createdAt: Date.now(), createdBy: req.user.name, reason: reason || null, revoked: false,
   });
@@ -425,8 +431,8 @@ router.post("/keys", requireRole("admin"), (req, res) => {
     `${workspace} (${env}) · ${wanted.join(", ")}${writes.length ? ` · WRITES: ${writes.join(", ")}` : ""}`);
   res.status(201).json({
     key,
-    keyWarning: "Shown once. It is stored for matching and never returned again.",
-    apiKey: { ...row, key: `${key.slice(0, 11)}…` },
+    keyWarning: "Shown once. Only a hash of it is stored, so it cannot be shown again or recovered — if it is lost, revoke this key and mint another.",
+    apiKey: { ...row, keyHash: undefined, key: `${key.slice(0, 11)}…` },
     writeScopes: writes,
   });
 });

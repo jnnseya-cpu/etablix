@@ -23,7 +23,66 @@
  *     somebody looked at it, scored it, and walked away.
  */
 
+import crypto from "node:crypto";
 import { num } from "./l7/num.js";
+
+/**
+ * API KEYS, STORED AS A HASH AND MATCHED IN CONSTANT TIME.
+ *
+ * They were stored in the clear. The minting response even said so — "stored
+ * for matching and never returned again" — which is true and is the problem:
+ * every live key for every workspace sat in plain text in the row table, so
+ * it sat in every backup of it, in every VACUUM INTO copy, and in anything
+ * that ever read the store. credentials.js already encrypts provider secrets
+ * at rest for precisely this reason; the keys that open this platform's own
+ * API were the ones left out.
+ *
+ * A key has 160 bits of entropy from randomBytes(20), so a plain SHA-256 is
+ * the right primitive — there is nothing to brute-force and no need for a
+ * password KDF. The prefix is kept separately because the console has to show
+ * somebody WHICH key a row is, and a hash shows nothing.
+ *
+ * MATCHING IS CONSTANT-TIME. The old lookup was `k.key === raw`, which leaks
+ * the length of the match through string comparison. With this much entropy
+ * that is theory rather than a route in, and it costs one function to close.
+ *
+ * LEGACY KEYS STILL WORK. An installation that already minted plaintext keys
+ * must not be locked out by a deploy, so a row carrying `key` and no
+ * `keyHash` is still matched — on a constant-time comparison — and
+ * apiKeyStorage() below reports how many there are so they can be rotated.
+ */
+export const hashApiKey = (raw) =>
+  crypto.createHash("sha256").update(String(raw), "utf8").digest("hex");
+
+const sameString = (a, b) => {
+  const x = Buffer.from(String(a), "utf8");
+  const y = Buffer.from(String(b), "utf8");
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+};
+
+/** The live key row this credential belongs to, or null. */
+export function matchApiKey(rows, raw) {
+  const presented = String(raw || "");
+  if (!presented) return null;
+  const hash = hashApiKey(presented);
+  let found = null;
+  // Every row is examined, so the time taken does not say which one matched.
+  for (const k of rows || []) {
+    if (!k || k.revoked === true) continue;
+    const hit = k.keyHash ? sameString(k.keyHash, hash)
+      : (typeof k.key === "string" && k.key.length > 0 && sameString(k.key, presented));
+    if (hit && !found) found = k;
+  }
+  return found;
+}
+
+/** What the console shows instead of the key: "vx_live_a1b…". */
+export const apiKeyPreview = (k) =>
+  `${String(k?.keyPrefix || k?.key || "vx_").slice(0, 11)}\u2026`;
+
+/** How many key rows are still held in the clear, for the startup audit. */
+export const plaintextApiKeys = (rows) =>
+  (rows || []).filter((k) => k && !k.keyHash && typeof k.key === "string").length;
 
 export const RISK_CATEGORIES = [
   "procurement", "programme", "commercial", "technical",
