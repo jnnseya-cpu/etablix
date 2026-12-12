@@ -6,6 +6,50 @@ import { loadCommercial, loadAutomation, loadOrganisation } from "/internal/js/c
 import { loadClients } from "/internal/js/clients.js";
 
 const token = sessionStorage.getItem("etablix.token");
+
+/**
+ * THE CREDENTIAL THAT MAY APPEAR IN A URL, AND IT IS NOT THE SESSION TOKEN.
+ *
+ * A browser sends no Authorization header when a person clicks a link, so a
+ * download, a document render and an email preview have to carry something in
+ * the query string. What they used to carry was the session token — a full
+ * twelve-hour credential for the whole API, in a URL, where it ends up in
+ * proxy logs, browser history and bookmarks.
+ *
+ * A view token says only who the reader is, lasts fifteen minutes, and is
+ * REFUSED by the API, so one lifted out of a log opens nothing. It is fetched
+ * once and refreshed well inside its life; viewToken() returns the current
+ * one, and the links are built from that.
+ *
+ * The server no longer accepts a session token in a query string at all, so
+ * writing `?token=${token}` again does not quietly work.
+ */
+let _viewToken = "";
+let _viewTokenAt = 0;
+const VIEW_REFRESH_MS = 10 * 60 * 1000;
+
+async function refreshViewToken() {
+  try {
+    const res = await fetch("/api/auth/view-token", { headers: { authorization: `Bearer ${token}` } });
+    if (!res.ok) return "";
+    const body = await res.json();
+    _viewToken = body.token || "";
+    _viewTokenAt = Date.now();
+  } catch { /* a link will simply not open until the next attempt */ }
+  return _viewToken;
+}
+
+/** The current view token, refreshed if it is getting old. */
+function viewToken() {
+  if (!_viewToken || Date.now() - _viewTokenAt > VIEW_REFRESH_MS) refreshViewToken();
+  return _viewToken;
+}
+
+if (token) {
+  await refreshViewToken();
+  setInterval(refreshViewToken, VIEW_REFRESH_MS);
+}
+
 const user = JSON.parse(sessionStorage.getItem("etablix.user") || "null");
 if (!token || !user) {
   (sessionStorage.setItem("etablix.after-login", location.pathname + location.search + location.hash),
@@ -56,7 +100,7 @@ function documentLinks(docs = []) {
   return docs
     .map(
       (d) =>
-        `<a href="/api/files/${encodeURIComponent(d.stored)}?token=${encodeURIComponent(token)}"
+        `<a href="/api/files/${encodeURIComponent(d.stored)}?token=${encodeURIComponent(viewToken())}"
             target="_blank" rel="noopener" class="doc-link">${esc(d.name)}</a>`
     )
     .join("<br>");
@@ -1254,7 +1298,7 @@ async function loadComms() {
             <td class="muted"><code>${esc(e.code)}</code></td><td class="muted">${esc(e.subject)}</td>
             <td>${pill(e.severity === "critical" ? "critical" : e.severity === "warning" ? "major" : e.severity === "success" ? "ok" : "minor")} ${esc(e.severity)}</td>
             <td>${e.channels.map(chanPill).join(" ")}</td>
-            <td style="white-space:nowrap;"><a class="btn-run" style="text-decoration:none;display:inline-block;" href="/api/comms/preview/${encodeURIComponent(e.code)}?token=${encodeURIComponent(token)}" target="_blank" rel="noopener">Preview email</a>
+            <td style="white-space:nowrap;"><a class="btn-run" style="text-decoration:none;display:inline-block;" href="/api/comms/preview/${encodeURIComponent(e.code)}?token=${encodeURIComponent(viewToken())}" target="_blank" rel="noopener">Preview email</a>
             <button class="btn-run" data-fire="${esc(e.code)}">Send test to me</button></td></tr>`
         )
         .join("")}</tbody></table></div></div>`

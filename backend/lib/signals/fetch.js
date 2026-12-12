@@ -22,6 +22,9 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import dns from "node:dns/promises";
 import net from "node:net";
+import http from "node:http";
+import https from "node:https";
+import zlib from "node:zlib";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -198,30 +201,149 @@ const bare = (hostname) => String(hostname || "").replace(/^\[|\]$/g, "");
  *
  * Called before the first request and again for every redirect target.
  */
-export async function refuseUrl(url) {
+export async function checkUrl(url) {
+  const no = (refused) => ({ refused, address: null, family: null });
   let u;
-  try { u = new URL(url); } catch { return "not a url"; }
-  if (u.protocol !== "https:" && u.protocol !== "http:") return "unsupported scheme";
-  if (u.username || u.password) return "credentials in the url";
-  if (privateHostsAllowed) return null;
+  try { u = new URL(url); } catch { return no("not a url"); }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return no("unsupported scheme");
+  if (u.username || u.password) return no("credentials in the url");
+  /*
+   * WITH THE SEAM OPEN, NOTHING IS REFUSED — BUT IT IS STILL PINNED.
+   *
+   * Returning a null address here would have the tests exercise a different
+   * code path from production: no agent, no custom lookup, none of the
+   * pinning actually run by the thing being tested. So the address is still
+   * resolved and still pinned; only the judgement about whether it is
+   * acceptable is skipped.
+   */
+  if (privateHostsAllowed) {
+    const lit = bare(u.hostname);
+    if (net.isIP(lit)) return { refused: null, address: lit, family: net.isIPv6(lit) ? 6 : 4 };
+    try {
+      const a = await dns.lookup(u.hostname, { all: true, verbatim: true });
+      if (a.length) return { refused: null, address: a[0].address, family: a[0].family === 6 ? 6 : 4 };
+    } catch { /* an unresolvable name in a test that mocks the network */ }
+    return { refused: null, address: null, family: null };
+  }
   const port = Number(u.port || (u.protocol === "https:" ? 443 : 80));
-  if (BLOCKED_PORTS.has(port)) return `port ${port} is not a web port`;
-  if (privateAddress(u.hostname)) return `${u.hostname} is not a public address`;
+  if (BLOCKED_PORTS.has(port)) return no(`port ${port} is not a web port`);
+  if (privateAddress(u.hostname)) return no(`${u.hostname} is not a public address`);
   // metadata services are reached by name as often as by address
   if (/(^|\.)(localhost|localdomain|internal|local|metadata\.google\.internal)$/i.test(u.hostname)) {
-    return `${u.hostname} is not a public host`;
+    return no(`${u.hostname} is not a public host`);
   }
-  if (net.isIP(bare(u.hostname))) return null; // already checked as a literal
+  const literal = bare(u.hostname);
+  if (net.isIP(literal)) {
+    return { refused: null, address: literal, family: net.isIPv6(literal) ? 6 : 4 };
+  }
   let addrs;
   try {
     addrs = await dns.lookup(u.hostname, { all: true, verbatim: true });
   } catch (err) {
-    return `${u.hostname} does not resolve (${err.code || err.message})`;
+    return no(`${u.hostname} does not resolve (${err.code || err.message})`);
   }
-  if (!addrs.length) return `${u.hostname} does not resolve`;
+  if (!addrs.length) return no(`${u.hostname} does not resolve`);
   const bad = addrs.find((a) => privateAddress(a.address));
-  if (bad) return `${u.hostname} resolves to ${bad.address}, which is not a public address`;
-  return null;
+  if (bad) return no(`${u.hostname} resolves to ${bad.address}, which is not a public address`);
+  // EVERY answer was public, so any of them is safe to pin to. The first is
+  // taken rather than a random one, so a retry goes to the same place.
+  return { refused: null, address: addrs[0].address, family: addrs[0].family === 6 ? 6 : 4 };
+}
+
+/** Why this URL may not be fetched, or null. */
+export async function refuseUrl(url) {
+  return (await checkUrl(url)).refused;
+}
+
+/**
+ * THE REQUEST, NAILED TO THE ADDRESS THAT WAS CHECKED.
+ *
+ * This closes the hole the first version of the guard left open and wrote down
+ * as residual risk: checkUrl resolves the name, and then fetch() resolves it
+ * AGAIN. A host whose authoritative DNS an attacker controls can answer with a
+ * public address for the check and a private one for the connection — classic
+ * DNS rebinding — and the guard never sees the second answer.
+ *
+ * That note said Node's fetch cannot pin the socket. True of fetch, and not
+ * true of Node: http.Agent and https.Agent take a `lookup`, and what a custom
+ * lookup returns is where the socket goes. Measured before writing this — a
+ * hostname that resolves nowhere reaches a pinned loopback server, a pin to an
+ * address with nothing on it fails ECONNREFUSED rather than falling back to
+ * DNS, and the Host header still carries the original name. For https the TLS
+ * servername comes from the URL rather than the pinned address, so the
+ * certificate is still validated against the real hostname.
+ *
+ * One name, resolved once, by us, and checked. Nothing resolves it again.
+ *
+ * IT ALSO TAKES BROTLI OUT OF THE PATH. fetch() advertises br and gzip, so
+ * Node's decompressors saw bytes from twenty-five sites this business does not
+ * control — which is the exposure the Dockerfile's note about CVE-2026-111497,
+ * an out-of-bounds write in the Brotli decoder, is actually about. This asks
+ * for identity. A server that compresses anyway is still handled, through zlib
+ * with maxOutputLength set, so a decompression bomb cannot expand past the
+ * ceiling either.
+ */
+function pinnedRequest(url, { headers = {}, address = null, family = 4, timeoutMs = TIMEOUT_MS, maxBytes = MAX_BYTES } = {}) {
+  const mod = new URL(url).protocol === "https:" ? https : http;
+  const agent = address
+    ? new mod.Agent({
+        keepAlive: false,
+        lookup: (hostname, opts, cb) =>
+          (opts && opts.all ? cb(null, [{ address, family }]) : cb(null, address, family)),
+      })
+    : undefined;
+
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const finishWith = (fn, arg) => { if (!settled) { settled = true; clearTimeout(timer); fn(arg); } };
+
+    const req = mod.request(url, { method: "GET", agent, headers: { ...headers, "accept-encoding": "identity" } }, (res) => {
+      const chunks = [];
+      let raw = 0;
+      res.on("data", (c) => {
+        raw += c.length;
+        // The ceiling applies to the bytes ON THE WIRE too, so a response that
+        // never ends cannot be read for ever. Four times the output cap leaves
+        // room for a server that compressed against our wishes.
+        if (raw > maxBytes * 4) { res.destroy(); return; }
+        chunks.push(c);
+      });
+      const deliver = () => {
+        let buf = Buffer.concat(chunks);
+        const enc = String(res.headers["content-encoding"] || "").toLowerCase();
+        const get = (n) => res.headers[String(n).toLowerCase()] ?? null;
+        try {
+          const o = { maxOutputLength: maxBytes };
+          if (enc === "gzip") buf = zlib.gunzipSync(buf, o);
+          else if (enc === "deflate") buf = zlib.inflateSync(buf, o);
+          else if (enc === "br") buf = zlib.brotliDecompressSync(buf, o);
+        } catch {
+          // A truncated or oversized body is not a usable one. Saying so beats
+          // handing the parser a fragment that reads like an empty feed.
+          return finishWith(resolve, { status: res.statusCode, ok: false, encodingFailed: true, headers: { get }, body: "", text: () => "" });
+        }
+        const body = buf.subarray(0, maxBytes).toString("utf8");
+        finishWith(resolve, {
+          status: res.statusCode,
+          ok: res.statusCode >= 200 && res.statusCode < 300,
+          headers: { get }, body, text: () => body,
+        });
+      };
+      res.on("aborted", deliver);
+      res.on("end", deliver);
+      res.on("error", (err) => finishWith(reject, err));
+    });
+
+    const timer = setTimeout(() => {
+      req.destroy();
+      const e = new Error("timed out");
+      e.name = "TimeoutError";
+      finishWith(reject, e);
+    }, timeoutMs);
+    timer.unref?.();
+    req.on("error", (err) => finishWith(reject, err));
+    req.end();
+  });
 }
 
 const robotsCache = new Map();    // host -> { at, rules }
@@ -357,9 +479,14 @@ async function robotsFor(origin) {
   let groups = [];
   let closed = null;
   try {
-    const res = await fetch(`${origin}/robots.txt`, {
+    // Through the pinned path like everything else. robots.txt is the FIRST
+    // request made to a host, so it is the first chance to be rebound.
+    const robotsUrl = `${origin}/robots.txt`;
+    const chk = await checkUrl(robotsUrl);
+    if (chk.refused) throw new Error(chk.refused);
+    const res = await pinnedRequest(robotsUrl, {
       headers: { "user-agent": UA, accept: "text/plain" },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      address: chk.address, family: chk.family, maxBytes: MAX_ROBOTS_BYTES,
     });
     // 404 means no robots.txt, which means everything is permitted. A 5xx
     // means the host could not tell us, and the conservative reading of a
@@ -396,8 +523,8 @@ async function robotsFor(origin) {
 export async function politeFetch(url, { now = Date.now } = {}) {
   let u;
   try { u = new URL(url); } catch { return { ok: false, reason: "not a url" }; }
-  const refused = await refuseUrl(url);
-  if (refused) return { ok: false, refused: true, reason: refused };
+  const first = await checkUrl(url);
+  if (first.refused) return { ok: false, refused: true, reason: first.refused };
 
   // A COOLING HOST COSTS NOTHING, NOT EVEN ROBOTS.TXT. Checking robots first
   // would spend a request on the very host that has asked us to stop, which is
@@ -445,18 +572,22 @@ export async function politeFetch(url, { now = Date.now } = {}) {
      */
     let res;
     let target = url;
+    let pin = first;
     for (let hop = 0; ; hop += 1) {
-      res = await fetch(target, { headers, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS) });
+      res = await pinnedRequest(target, { headers, address: pin.address, family: pin.family });
       if (![301, 302, 303, 307, 308].includes(res.status)) break;
       const location = res.headers.get("location");
       if (!location) break;
       if (hop >= MAX_REDIRECTS) return { ok: false, reason: `more than ${MAX_REDIRECTS} redirects` };
       let next;
       try { next = new URL(location, target).toString(); } catch { return { ok: false, reason: "redirected to something that is not a url" }; }
-      const no = await refuseUrl(next);
-      if (no) return { ok: false, refused: true, reason: `redirected to a target that was refused: ${no}` };
+      // Checked AND re-pinned: the hop gets its own resolution, validated, and
+      // the socket for it is nailed to that answer.
+      pin = await checkUrl(next);
+      if (pin.refused) return { ok: false, refused: true, reason: `redirected to a target that was refused: ${pin.refused}` };
       target = next;
     }
+    if (res.encodingFailed) return { ok: false, status: res.status, reason: "the body could not be decompressed within the size ceiling" };
     if (res.status === 304) return { ok: true, status: 304, notModified: true, body: "" };
     const etag = res.headers.get("etag");
     const lastModified = res.headers.get("last-modified");
@@ -502,25 +633,9 @@ export async function politeFetch(url, { now = Date.now } = {}) {
     // doubling a backoff for the rest of the week.
     if (Number((hosts()[u.host] || {}).strikes || 0)) rememberHost(u.host, { strikes: 0, until: 0, why: null });
 
-    const reader = res.body?.getReader();
-    // Slicing AFTER res.text() has already bought the whole body is not a
-    // ceiling. There is no stream to meter here, so refuse the oversized one
-    // on its declared length and read only what is within the cap.
-    if (!reader) {
-      const declared = Number(res.headers.get("content-length") || 0);
-      if (declared > MAX_BYTES) return { ok: false, reason: `body is ${declared} bytes, over the ${MAX_BYTES} cap` };
-      return { ok: true, status: res.status, body: (await res.text()).slice(0, MAX_BYTES) };
-    }
-    const chunks = [];
-    let size = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.length;
-      if (size > MAX_BYTES) { await reader.cancel(); break; }
-      chunks.push(value);
-    }
-    return { ok: true, status: res.status, body: Buffer.concat(chunks).toString("utf8") };
+    // The ceiling is applied inside pinnedRequest, on the wire and again after
+    // any decompression, so there is nothing left to meter here.
+    return { ok: true, status: res.status, body: res.body };
   } catch (err) {
     return { ok: false, reason: err.name === "TimeoutError" ? "timed out" : err.message };
   }

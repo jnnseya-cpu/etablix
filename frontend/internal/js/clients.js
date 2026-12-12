@@ -10,6 +10,50 @@
 
 const token = sessionStorage.getItem("etablix.token");
 
+/**
+ * THE CREDENTIAL THAT MAY APPEAR IN A URL, AND IT IS NOT THE SESSION TOKEN.
+ *
+ * A browser sends no Authorization header when a person clicks a link, so a
+ * download, a document render and an email preview have to carry something in
+ * the query string. What they used to carry was the session token — a full
+ * twelve-hour credential for the whole API, in a URL, where it ends up in
+ * proxy logs, browser history and bookmarks.
+ *
+ * A view token says only who the reader is, lasts fifteen minutes, and is
+ * REFUSED by the API, so one lifted out of a log opens nothing. It is fetched
+ * once and refreshed well inside its life; viewToken() returns the current
+ * one, and the links are built from that.
+ *
+ * The server no longer accepts a session token in a query string at all, so
+ * writing `?token=${token}` again does not quietly work.
+ */
+let _viewToken = "";
+let _viewTokenAt = 0;
+const VIEW_REFRESH_MS = 10 * 60 * 1000;
+
+async function refreshViewToken() {
+  try {
+    const res = await fetch("/api/auth/view-token", { headers: { authorization: `Bearer ${token}` } });
+    if (!res.ok) return "";
+    const body = await res.json();
+    _viewToken = body.token || "";
+    _viewTokenAt = Date.now();
+  } catch { /* a link will simply not open until the next attempt */ }
+  return _viewToken;
+}
+
+/** The current view token, refreshed if it is getting old. */
+function viewToken() {
+  if (!_viewToken || Date.now() - _viewTokenAt > VIEW_REFRESH_MS) refreshViewToken();
+  return _viewToken;
+}
+
+if (token) {
+  await refreshViewToken();
+  setInterval(refreshViewToken, VIEW_REFRESH_MS);
+}
+
+
 async function api(path, options = {}) {
   const isForm = options.body instanceof FormData;
   const res = await fetch(path, {
@@ -181,7 +225,7 @@ function detail() {
     <td>${esc(i.title)}${i.mandatory ? "" : ' <span class="muted">(optional)</span>'}<div class="muted" style="font-size:0.78rem;">${esc(i.group)}</div></td>
     <td>${pill(i.state === "supplied" ? "Supplied" : i.state === "not_held" ? "Not held" : "Outstanding", i.state === "supplied" ? "approved" : i.state === "not_held" ? "" : "warning")}</td>
     <td style="font-size:0.83rem;">${esc(i.note) || "—"}</td>
-    <td style="font-size:0.83rem;">${(i.files || []).map((f) => `<a href="/api/files/${encodeURIComponent(f.stored)}?token=${encodeURIComponent(token)}">${esc(f.name)}</a>`).join("<br>") || "—"}</td>
+    <td style="font-size:0.83rem;">${(i.files || []).map((f) => `<a href="/api/files/${encodeURIComponent(f.stored)}?token=${encodeURIComponent(viewToken())}">${esc(f.name)}</a>`).join("<br>") || "—"}</td>
   </tr>`).join("");
 
   const delivs = (e.deliverables || []).map((d) => `<tr>
@@ -191,7 +235,7 @@ function detail() {
   </tr>`).join("");
 
   const docs = (e.documents || []).map((d) => `<tr>
-    <td><a href="/api/docs/${encodeURIComponent(d.id)}/render?token=${encodeURIComponent(token)}" target="_blank" rel="noopener"><b>${esc(d.number)}</b></a></td>
+    <td><a href="/api/docs/${encodeURIComponent(d.id)}/render?token=${encodeURIComponent(viewToken())}" target="_blank" rel="noopener"><b>${esc(d.number)}</b></a></td>
     <td>${esc(d.label)}</td><td>${money(d.gross ?? d.amount)}${d.vat ? ` <span class="muted">(${money(d.net)} + VAT)</span>` : ""}</td>
     <td>${d.paidAt ? pill("Received " + dt(d.paidAt), "approved") : pill("Outstanding", "warning")}</td>
   </tr>`).join("");

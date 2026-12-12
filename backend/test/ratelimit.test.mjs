@@ -17,6 +17,7 @@
  * repository holds real queued signals and a test has written into it before.
  */
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 
@@ -24,19 +25,26 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "etablix-ratelimit-"));
 process.env.ETABLIX_DATA_DIR = TMP;      // BEFORE the import: read at load time
 
 /*
- * THE ADDRESS GUARD, OPENED FOR THIS PROCESS BEFORE THE MODULE LOADS.
+ * A REAL SERVER ON THE LOOPBACK, NOT A MOCKED fetch().
  *
- * The fetcher refuses loopback, private and link-local addresses, and refuses
- * a name that resolves nowhere — see the SSRF note in
- * backend/lib/signals/fetch.js. These cases mock global.fetch and address
- * "limiter.test", which resolves nowhere, so the guard would refuse them
- * before the mock was ever reached.
+ * These cases used to replace globalThis.fetch with a map of paths to canned
+ * replies. That stopped working the day the fetcher started pinning its
+ * socket to the address it had checked, because pinning means node:http and
+ * node:https rather than fetch() — and a test that mocks the wrong seam does
+ * not fail honestly, it fails with ENOTFOUND on a hostname nobody meant to
+ * resolve.
  *
- * Set on the ENVIRONMENT rather than by calling allowPrivateHostsForTests(),
- * because two cases below re-import the module with a cache-busting query to
- * get a fresh instance, and a function call cannot reach an instance that
- * does not exist yet. The variable is read at module init, so every instance
- * gets it. It is ignored when NODE_ENV=production.
+ * It is replaced with an actual HTTP server on 127.0.0.1. That is a better
+ * test of a fetcher by some distance: real status lines, real Retry-After
+ * headers, a real robots.txt over a real socket, and the request count comes
+ * from the server having been asked rather than from a counter in the mock.
+ *
+ * The address guard is opened on the ENVIRONMENT rather than by calling
+ * allowPrivateHostsForTests(), because two cases below re-import the module
+ * with a cache-busting query to get a fresh instance and a function call
+ * cannot reach an instance that does not exist yet. The variable is read at
+ * module init, so every instance gets it, and it is ignored when
+ * NODE_ENV=production.
  */
 process.env.ETABLIX_ALLOW_PRIVATE_FETCH = "1";
 
@@ -51,21 +59,41 @@ const ok = (cond, what, saw) => {
 
 /** A stub that counts, so "no request was made" is provable rather than hoped. */
 let calls = [];
+let routes = {};
+const servers = [];
+
+/**
+ * ONE LISTENER PER CASE, BECAUSE THE HOST IS THE KEY.
+ *
+ * The backoff is recorded against the host, and strikes double on a second
+ * refusal. The mocked version used a different invented hostname per case —
+ * limiter.test, noheader.test, busy.test, recovers.test — to keep those
+ * strike counts apart. A real server needs the same separation, and the host
+ * key here is 127.0.0.1:<port>, so each case gets its own port.
+ */
+async function listen() {
+  const server = http.createServer((rq, rs) => {
+    calls.push(rq.url);
+    const key = Object.keys(routes).find((k) => rq.url.startsWith(k));
+    const r = key ? routes[key] : { status: 404, body: "" };
+    rs.writeHead(r.status, { "content-type": "text/plain", ...(r.headers || {}) });
+    rs.end(r.body || "");
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  servers.push(server);
+  const host = `127.0.0.1:${server.address().port}`;
+  return { host, origin: `http://${host}` };
+}
+
 function serve(map) {
   calls = [];
-  globalThis.fetch = async (url) => {
-    calls.push(String(url));
-    const key = Object.keys(map).find((k) => String(url).includes(k));
-    const r = key ? map[key] : { status: 404, body: "" };
-    return {
-      status: r.status,
-      ok: r.status >= 200 && r.status < 300,
-      headers: new Headers(r.headers || {}),
-      text: async () => r.body || "",
-      body: null,
-    };
-  };
+  routes = map;
 }
+
+const A = await listen();
+const B = await listen();
+const C = await listen();
+const D = await listen();
 
 console.log("\n=== Retry-After is read in both the forms a server may use ===\n");
 {
@@ -91,7 +119,7 @@ console.log("\n=== a 429 puts the host away, and says until when ===\n");
     "/api/thing": { status: 429, body: "", headers: { "retry-after": "60" } },
   });
 
-  const res = await F.politeFetch("https://limiter.test/api/thing");
+  const res = await F.politeFetch(A.origin + "/api/thing");
   ok(res.ok === false, "the request did not succeed");
   ok(res.cooling === true, "and it is reported as cooling, not as a broken source", JSON.stringify(res.reason));
   ok(/Retry-After/.test(res.reason), "the reason says the server asked for it", res.reason);
@@ -99,15 +127,15 @@ console.log("\n=== a 429 puts the host away, and says until when ===\n");
 
   ok(fs.existsSync(HOSTS), "the backoff is written to the data volume, where the next process can read it");
   const saved = JSON.parse(fs.readFileSync(HOSTS, "utf8"));
-  ok(saved["limiter.test"] && saved["limiter.test"].until > Date.now(), "keyed by host", JSON.stringify(saved));
-  ok(saved["limiter.test"].strikes === 1, "with a strike recorded, so a second refusal waits longer");
+  ok(saved[A.host] && saved[A.host].until > Date.now(), "keyed by host", JSON.stringify(saved));
+  ok(saved[A.host].strikes === 1, "with a strike recorded, so a second refusal waits longer");
 
   // THE WHOLE POINT: the next approach must cost nothing at all.
   const before = calls.length;
-  const again = await F.politeFetch("https://limiter.test/api/thing");
+  const again = await F.politeFetch(A.origin + "/api/thing");
   ok(again.cooling === true, "a cooling host is refused locally");
   ok(calls.length === before, "and NO request is made — not even robots.txt", `${calls.length - before} made`);
-  ok(F.coolingUntil("limiter.test") > Date.now(), "and the cooldown is readable for a report");
+  ok(F.coolingUntil(A.host) > Date.now(), "and the cooldown is readable for a report");
 }
 
 console.log("\n=== without Retry-After it backs off on its own, and doubles ===\n");
@@ -117,18 +145,18 @@ console.log("\n=== without Retry-After it backs off on its own, and doubles ===\
     "/robots.txt": { status: 200, body: "User-agent: *\nAllow: /\n" },
     "/x": { status: 429, body: "" },
   });
-  const first = await F.politeFetch("https://noheader.test/x");
+  const first = await F.politeFetch(B.origin + "/x");
   const mins = Math.round((first.until - Date.now()) / 60_000);
   ok(mins >= 14 && mins <= 15, "a first refusal waits a quarter of an hour", `${mins} min`);
 
   // Forget only the cooldown, keeping the strike, which is what a later run
   // sees once the clock has run down.
   const all = JSON.parse(fs.readFileSync(HOSTS, "utf8"));
-  all["noheader.test"].until = 0;
+  all[B.host].until = 0;
   fs.writeFileSync(HOSTS, JSON.stringify(all));
   F.resetFetchState.length;                     // no-op: keep the file, drop nothing
   const F2 = await import(`../lib/signals/fetch.js?v=${Date.now()}`);
-  const second = await F2.politeFetch("https://noheader.test/x");
+  const second = await F2.politeFetch(B.origin + "/x");
   const mins2 = Math.round((second.until - Date.now()) / 60_000);
   ok(mins2 >= 29 && mins2 <= 30, "and a second doubles it", `${mins2} min`);
 }
@@ -140,7 +168,7 @@ console.log("\n=== 503 is treated the same, because \"later\" deserves the court
     "/robots.txt": { status: 200, body: "User-agent: *\nAllow: /\n" },
     "/y": { status: 503, body: "" },
   });
-  const res = await F.politeFetch("https://busy.test/y");
+  const res = await F.politeFetch(C.origin + "/y");
   ok(res.cooling === true, "a 503 also backs off", JSON.stringify(res.reason));
 }
 
@@ -151,24 +179,24 @@ console.log("\n=== a good answer clears the record ===\n");
     "/robots.txt": { status: 200, body: "User-agent: *\nAllow: /\n" },
     "/z": { status: 429, body: "" },
   });
-  await F.politeFetch("https://recovers.test/z");
-  ok(F.coolingUntil("recovers.test") > 0, "it is cooling after the refusal");
+  await F.politeFetch(D.origin + "/z");
+  ok(F.coolingUntil(D.host) > 0, "it is cooling after the refusal");
 
   // The clock runs down, and this time the host answers.
   const all = JSON.parse(fs.readFileSync(HOSTS, "utf8"));
-  all["recovers.test"].until = 0;
+  all[D.host].until = 0;
   fs.writeFileSync(HOSTS, JSON.stringify(all));
   const F3 = await import(`../lib/signals/fetch.js?v=${Date.now()}-b`);
   serve({
     "/robots.txt": { status: 200, body: "User-agent: *\nAllow: /\n" },
     "/z": { status: 200, body: '{"releases":[]}' },
   });
-  const good = await F3.politeFetch("https://recovers.test/z");
+  const good = await F3.politeFetch(D.origin + "/z");
   ok(good.ok === true, "then it answers", JSON.stringify(good.reason || good.status));
   const after = JSON.parse(fs.readFileSync(HOSTS, "utf8"));
-  ok(Number(after["recovers.test"].strikes || 0) === 0,
+  ok(Number(after[D.host].strikes || 0) === 0,
      "and the strikes are forgotten, so one bad afternoon does not compound for a week",
-     JSON.stringify(after["recovers.test"]));
+     JSON.stringify(after[D.host]));
 }
 
 console.log("\n=== and it wrote nothing into the repository's own data directory ===\n");

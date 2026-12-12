@@ -91,6 +91,18 @@ function keyFor() {
 
 export const atRest = () => (keyFor() ? "encrypted" : "plaintext");
 
+/**
+ * EXPORTED, because a second kind of secret now needs exactly this.
+ *
+ * A TOTP secret cannot be hashed — the server has to reproduce the code from
+ * it — so it has to be encrypted, and it must be encrypted the SAME way as a
+ * provider credential rather than by a second copy of AES-GCM written beside
+ * it. Two implementations of encryption at rest in one codebase is how one of
+ * them ends up without its auth tag checked.
+ */
+export function sealSecret(value) { return seal(value); }
+export function unsealSecret(record) { return unseal(record); }
+
 function seal(value) {
   const key = keyFor();
   if (!key) return { v: 1, plain: String(value) };

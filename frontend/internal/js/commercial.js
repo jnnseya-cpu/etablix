@@ -11,6 +11,50 @@
 import { openPanel } from "/internal/js/app.js";
 
 const token = sessionStorage.getItem("etablix.token");
+
+/**
+ * THE CREDENTIAL THAT MAY APPEAR IN A URL, AND IT IS NOT THE SESSION TOKEN.
+ *
+ * A browser sends no Authorization header when a person clicks a link, so a
+ * download, a document render and an email preview have to carry something in
+ * the query string. What they used to carry was the session token — a full
+ * twelve-hour credential for the whole API, in a URL, where it ends up in
+ * proxy logs, browser history and bookmarks.
+ *
+ * A view token says only who the reader is, lasts fifteen minutes, and is
+ * REFUSED by the API, so one lifted out of a log opens nothing. It is fetched
+ * once and refreshed well inside its life; viewToken() returns the current
+ * one, and the links are built from that.
+ *
+ * The server no longer accepts a session token in a query string at all, so
+ * writing `?token=${token}` again does not quietly work.
+ */
+let _viewToken = "";
+let _viewTokenAt = 0;
+const VIEW_REFRESH_MS = 10 * 60 * 1000;
+
+async function refreshViewToken() {
+  try {
+    const res = await fetch("/api/auth/view-token", { headers: { authorization: `Bearer ${token}` } });
+    if (!res.ok) return "";
+    const body = await res.json();
+    _viewToken = body.token || "";
+    _viewTokenAt = Date.now();
+  } catch { /* a link will simply not open until the next attempt */ }
+  return _viewToken;
+}
+
+/** The current view token, refreshed if it is getting old. */
+function viewToken() {
+  if (!_viewToken || Date.now() - _viewTokenAt > VIEW_REFRESH_MS) refreshViewToken();
+  return _viewToken;
+}
+
+if (token) {
+  await refreshViewToken();
+  setInterval(refreshViewToken, VIEW_REFRESH_MS);
+}
+
 const user = JSON.parse(sessionStorage.getItem("etablix.user") || "null");
 
 async function api(path, options = {}) {
@@ -638,7 +682,7 @@ async function cosDocs() {
     return `<div style="margin-top:6px;font-size:0.72rem;line-height:1.9;">${d.parts
       .map((p) => p.empty
         ? `<span class="muted" title="This part is empty and must not be issued">${p.part}. ${esc(p.label)} — not produced</span>`
-        : `<a href="/api/docs/${d.id}/render?part=${p.part}&token=${encodeURIComponent(token)}" target="_blank" rel="noopener">${p.part}. ${esc(p.label)}</a>`)
+        : `<a href="/api/docs/${d.id}/render?part=${p.part}&token=${encodeURIComponent(viewToken())}" target="_blank" rel="noopener">${p.part}. ${esc(p.label)}</a>`)
       .join("<br>")}</div>`;
   };
 
@@ -646,7 +690,7 @@ async function cosDocs() {
     ? wrapT(`<table><thead><tr><th>Number</th><th>Type</th><th>Party</th><th>Title</th><th>Value</th><th>Release</th><th>Issued</th><th></th></tr></thead><tbody>${documents
         .map(
           (d) => `<tr><td><b>${esc(d.number)}</b></td><td>${esc(d.templateName)}</td><td>${esc(d.party)}</td><td class="muted">${esc(d.title)}</td><td>${d.total ? money(d.total) : "—"}</td><td>${releaseCell(d)}</td><td class="muted">${new Date(d.createdAt).toLocaleDateString("en-GB")} · ${esc(d.issuedBy)}</td>
-          <td style="white-space:nowrap;"><a class="btn-run" style="text-decoration:none;display:inline-block;" href="/api/docs/${d.id}/render?token=${encodeURIComponent(token)}" target="_blank" rel="noopener">${d.parts ? "Open whole" : "Open"}</a> <a class="btn-run" style="text-decoration:none;display:inline-block;" href="/api/docs/${d.id}/render?sample=1&token=${encodeURIComponent(token)}" target="_blank" rel="noopener" title="Watermarked SAMPLE, no issue date and no delivery dates — for showing a prospect the shape of the deliverable. It does NOT anonymise the content.">Sample</a>${isAdmin ? ` <button class="btn-run" data-doc-del="${d.id}" data-doc-number="${esc(d.number)}" data-doc-run="${d.runId ? 1 : 0}" title="${d.runId ? "Recoverable: an agent run backs this document" : "NOT recoverable: no agent run behind this document"}">Delete</button>` : ""}${partLinks(d)}</td></tr>`
+          <td style="white-space:nowrap;"><a class="btn-run" style="text-decoration:none;display:inline-block;" href="/api/docs/${d.id}/render?token=${encodeURIComponent(viewToken())}" target="_blank" rel="noopener">${d.parts ? "Open whole" : "Open"}</a> <a class="btn-run" style="text-decoration:none;display:inline-block;" href="/api/docs/${d.id}/render?sample=1&token=${encodeURIComponent(viewToken())}" target="_blank" rel="noopener" title="Watermarked SAMPLE, no issue date and no delivery dates — for showing a prospect the shape of the deliverable. It does NOT anonymise the content.">Sample</a>${isAdmin ? ` <button class="btn-run" data-doc-del="${d.id}" data-doc-number="${esc(d.number)}" data-doc-run="${d.runId ? 1 : 0}" title="${d.runId ? "Recoverable: an agent run backs this document" : "NOT recoverable: no agent run behind this document"}">Delete</button>` : ""}${partLinks(d)}</td></tr>`
         )
         .join("")}</tbody></table>`)
     : '<p class="empty-note">No documents generated yet — pick a template above. Every generated document is numbered and registered here.</p>';
@@ -733,7 +777,7 @@ document.addEventListener("submit", async (e) => {
       method: "POST",
       body: JSON.stringify({ template: form.dataset.template, data, runId: form.dataset.runId || null }),
     });
-    window.open(`/api/docs/${doc.id}/render?token=${encodeURIComponent(token)}`, "_blank");
+    window.open(`/api/docs/${doc.id}/render?token=${encodeURIComponent(viewToken())}`, "_blank");
     cosSection = "docs";
     renderCosSection();
   } catch (err) {

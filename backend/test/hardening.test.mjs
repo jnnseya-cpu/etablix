@@ -194,11 +194,29 @@ console.log("\n=== the fetcher will not walk a request into the private network 
      JSON.stringify(r));
 
   const src = code("backend/lib/signals/fetch.js");
-  ok(!/redirect:\s*"follow"/.test(src) && /redirect:\s*"manual"/.test(src),
-     'redirects are followed BY HAND — redirect: "follow" checks the address once and then goes wherever it is sent, which makes the guard decoration');
-  ok(/refuseUrl\(next\)/.test(src), "and every hop is checked again before it is taken");
+  ok(!/\bawait fetch\(/.test(src) && !/redirect:\s*"follow"/.test(src),
+     'the fetcher does not use fetch() at all — redirect: "follow" checked the address once and then went wherever it was sent, and fetch() cannot pin a socket to the address that was checked');
+  ok(/checkUrl\(next\)/.test(src) && /address: pin\.address/.test(src),
+     "every redirect hop is resolved again, checked again, and the socket for it pinned to that answer");
   ok(/MAX_ROBOTS_BYTES/.test(src) && /slice\(0, MAX_ROBOTS_BYTES\)/.test(src),
      "robots.txt is read with a ceiling — it was an unbounded res.text(), and it is the one request made to a host nobody has vetted");
+
+  /*
+   * DNS REBINDING, WHICH THE FIRST VERSION OF THIS GUARD LEFT OPEN AND SAID
+   * SO. checkUrl resolved the name and fetch() resolved it again, so a host
+   * whose authoritative DNS an attacker controls could answer public for the
+   * check and private for the connection. The note said Node's fetch cannot
+   * pin the socket — true of fetch, untrue of Node.
+   */
+  ok(/lookup: \(hostname, opts, cb\)/.test(src) && /new mod\.Agent\(/.test(src),
+     "the request goes through an Agent with a custom lookup, so what WE resolved is where the socket goes");
+  const chosen = await F.checkUrl("https://www.find-tender.service.gov.uk/api/1.0/ocdsReleasePackages");
+  ok(chosen.refused === null && /^\d+\.\d+\.\d+\.\d+$|:/.test(String(chosen.address)),
+     `checkUrl returns the address it validated, which is what gets pinned (${chosen.address})`, JSON.stringify(chosen));
+  ok(/accept-encoding": "identity"/.test(src),
+     "and it asks for identity rather than brotli, which takes Node's Brotli decoder off the path that reads twenty-five sites this business does not control");
+  ok(/maxOutputLength: maxBytes/.test(src),
+     "a server that compresses anyway is decompressed with a bounded output, so a decompression bomb cannot expand past the ceiling");
 
   // THE SEAM CANNOT BE OPENED IN PRODUCTION, IN EITHER FORM.
   const was = process.env.NODE_ENV;
@@ -358,6 +376,99 @@ console.log("\n=== a url from a feed is not a url this page will dial ===\n");
   ok(/script-src 'self'/.test(code("backend/lib/securityheaders.js"))
      && !/unsafe-inline[^;]*script/.test(code("backend/lib/securityheaders.js")),
      "and the policy that blocks it first is still script-src 'self' with no unsafe-inline");
+}
+
+console.log("\n=== a link carries a credential that cannot call the api ===\n");
+{
+  /*
+   * WHAT WAS THERE. A browser sends no Authorization header when a person
+   * clicks a link, so a file download, a document render and an email preview
+   * took the token from the query string — and the token they were handed was
+   * the SESSION token: a full twelve-hour credential for the whole API, placed
+   * in a URL, where it reaches proxy logs, browser history and bookmarks.
+   */
+  const { issueToken, issueViewToken, verifyToken } = await import("../lib/auth.js");
+  const u = { id: "u1", email: "a@b.co", name: "A", role: "admin" };
+  const session = issueToken(u);
+  const view = issueViewToken(u);
+  ok(verifyToken(session).typ === "session" && verifyToken(view).typ === "view",
+     "a session token and a view token are different kinds of thing, and say so");
+  const life = Math.round((verifyToken(view).exp - Date.now()) / 60_000);
+  ok(life > 0 && life <= 20, `a view token lasts ${life} minutes, not twelve hours`, life);
+
+  const mw = code("backend/middleware/auth.js");
+  ok(/payload\.typ === "view"[\s\S]{0,200}401/.test(mw),
+     "A VIEW TOKEN IS REFUSED BY THE API. Without this, one lifted out of a proxy log is a bearer token");
+  ok(/if \(payload\.typ !== "view"\) return null;/.test(mw),
+     "AND A SESSION TOKEN IS REFUSED IN A QUERY STRING — accepting one 'for convenience' leaves the footgun loaded for whoever writes the next link");
+
+  // And no page puts the session token in a URL any more.
+  for (const f of ["frontend/internal/js/app.js", "frontend/internal/js/clients.js", "frontend/internal/js/commercial.js"]) {
+    const src = read(f);
+    ok(!/token=\$\{encodeURIComponent\(token\)\}/.test(src),
+       `${path.basename(f)} does not put the session token in a URL`);
+    ok(/viewToken\(\)/.test(src), `${path.basename(f)} builds its links from a view token instead`);
+  }
+}
+
+console.log("\n=== a restart does not forgive thirty wrong passwords ===\n");
+{
+  /*
+   * WHAT WAS THERE. The login failure counter lived in a Map. Thirty wrong
+   * passwords, a deploy, and the allowance was full again — and this platform
+   * auto-deploys, and the process exits on an uncaught exception by design, so
+   * the counter was cleared on a schedule AND by anything that could make the
+   * server throw. The same Map is also why a second instance doubled the limit.
+   */
+  const login = code("backend/routes/auth.js");
+  ok(/durableHit\(/.test(login) && !/\bhit\(\{/.test(login),
+     "the login route counts failures through the durable counter, not the in-memory one");
+  const rl = code("backend/lib/ratelimit.js");
+  ok(/collection\(DURABLE\)/.test(rl) && /insert\(DURABLE/.test(rl),
+     "which keeps them in the store — SQLite with WAL on the data volume, so they survive a restart and are shared by every process on the host");
+  ok(/loginFailures: \d+/.test(code("backend/lib/store.js")),
+     "AND THE TABLE IS CAPPED. An unbounded table of attacker-chosen keys is the fault this move was fixing, written to disk this time");
+  ok(/pruneDurable/.test(rl), "and pruned whenever it is read, so the cap is the backstop rather than the mechanism");
+}
+
+console.log("\n=== keys minted before they were hashed were migrated, not left ===\n");
+{
+  /*
+   * WHAT WAS WRITTEN DOWN, AND IT WAS WRONG. "Existing rows are still accepted
+   * on their plaintext value... They are closed by rotating each one, which no
+   * code can do on the holder's behalf." Rotation is what you need when you
+   * cannot produce the hash — and the hash of a key you are holding in plain
+   * text is one line of SHA-256. Hashing it in place leaves the key WORKING.
+   */
+  const { migrateApiKeys, matchApiKey, plaintextApiKeys } = await import("../lib/veryx.js");
+  const rows = [{ id: "old", key: "vx_live_plaintext_abc", scopes: [] }];
+  const store = { collection: () => rows, update: (n, id, patch) => Object.assign(rows.find((r) => r.id === id), patch) };
+  ok(migrateApiKeys(store) === 1, "a plaintext row is migrated");
+  ok(plaintextApiKeys(rows) === 0, "and is no longer held in the clear");
+  ok(!("key" in JSON.parse(JSON.stringify(rows[0]))), "the plaintext does not survive a persist round-trip");
+  ok(matchApiKey(rows, "vx_live_plaintext_abc")?.id === "old",
+     "AND THE SAME KEY STILL WORKS — nobody is told anything, nothing is reissued, and no integration has to be chased down");
+  ok(migrateApiKeys(store) === 0, "running it again does nothing");
+  ok(/migrateApiKeys\(\{ collection, update \}\)/.test(code("backend/app.js")), "and it runs once at boot");
+}
+
+console.log("\n=== the container boundary is more than not-root ===\n");
+{
+  const dep = read("deploy/deploy.sh");
+  for (const [flag, why] of [
+    ["--read-only", "the image's own files cannot be rewritten, so a write primitive cannot backdoor the application"],
+    ["--cap-drop ALL", "a web server that binds 3000 needs no Linux capability at all"],
+    ["no-new-privileges", "so a setuid binary cannot regain what --cap-drop removed"],
+    ["--pids-limit", "a fork bomb in a parser cannot take the host with it"],
+    ["--tmpfs /tmp", "because --read-only leaves nowhere to write, and noexec so nothing dropped there runs"],
+  ]) ok(dep.includes(flag), `${flag} — ${why}`);
+  ok((dep.match(/\$HARDENING/g) || []).length >= 2,
+     "applied to the candidate AND the live run, in that order — so a flag that stops the app starting blocks the deploy instead of causing an outage");
+  ok(/ETABLIX_HARDENING:-1/.test(dep), "with a recorded way to turn it off, because it could not be exercised where it was written");
+  ok(/npm audit --omit=dev --audit-level=high/.test(dep) && /REFUSING TO DEPLOY: npm audit/.test(dep),
+     "and a new high or critical advisory refuses the deploy — ten sat in this tree until somebody looked");
+  ok(/npm ping/.test(dep),
+     "while an unreachable registry warns instead of blocking, because refusing to deploy over an offline host is its own outage");
 }
 
 console.log("\n=== the dependency fix that would have been a downgrade ===\n");

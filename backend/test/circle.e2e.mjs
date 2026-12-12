@@ -19,6 +19,21 @@
 import fs from "node:fs";
 import path from "node:path";
 const B = process.env.BASE || "http://localhost:3311";
+
+/**
+ * A VIEW TOKEN FOR A LINK THAT A BROWSER WOULD CLICK.
+ *
+ * sessionFromQuery() takes only these: a session token in a query string is a
+ * full API credential in a URL, which is the hole the view token closes, so
+ * the server refuses one here exactly as it would in a page.
+ */
+let _vt = "";
+async function viewToken() {
+  if (_vt) return _vt;
+  const res = await fetch(`${B}/api/auth/view-token`, { headers: { authorization: `Bearer ${T}` } });
+  _vt = (await res.json()).token;
+  return _vt;
+}
 const PACK = process.env.PACK || "/home/user/etablix/diagnostic-test/northreach";
 let pass = 0, fail = 0;
 const ok = (c, m, x) => { c ? (pass++, console.log("  ✓ " + m)) : (fail++, console.log("  ✗ " + m + (x ? "  → " + JSON.stringify(x).slice(0, 260) : ""))); };
@@ -162,7 +177,7 @@ const docCount = async () => (await api("/api/docs", {}, T)).body.documents?.len
   ok((r2.body.engagement?.events || []).some((v) => /ISSUED EARLY/.test(v.detail || "")),
      "   the audit trail records that it went early, how early, and why");
 
-  const html = await (await fetch(`${B}/api/docs/${d.documentId}/render?token=${encodeURIComponent(T)}`)).text();
+  const html = await (await fetch(`${B}/api/docs/${d.documentId}/render?token=${encodeURIComponent(await viewToken())}`)).text();
   ok(!/Internal review copy/.test(html),
      "   and the released report carries no 'internal review copy' notice for the client to read");
 
@@ -213,7 +228,7 @@ const docCount = async () => (await api("/api/docs", {}, T)).body.documents?.len
       data: { project: "Worked example — a 400 kV converter station", findings: r.body.data.findings, s3: r.body.data.s3, s7: r.body.data.s7 },
     } }, T);
     ok(g.status === 201, "   it generates a numbered SPEC document", g.body);
-    const html = await (await fetch(`${B}/api/docs/${g.body.document.id}/render?token=${encodeURIComponent(T)}`)).text();
+    const html = await (await fetch(`${B}/api/docs/${g.body.document.id}/render?token=${encodeURIComponent(await viewToken())}`)).text();
     // the watermark element carries a tone and a size class now, so match the
     // element and the word rather than an exact class attribute
     ok(/class="wm[ "]/.test(html) && /<span>SPECIMEN<\/span>/.test(html),

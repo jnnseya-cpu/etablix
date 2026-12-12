@@ -610,6 +610,14 @@ const CAPS = {
   automationRuns: 200,
   traffic: 2000,
   portfolioSnapshots: 400,
+  /*
+   * LOGIN FAILURE COUNTERS, CAPPED FOR THE SAME REASON THE IN-MEMORY LIMITER
+   * IS. They moved into the store so a restart would stop forgiving thirty
+   * wrong passwords, and an unbounded table of attacker-chosen keys is the
+   * very fault that move was fixing — one row per invented address, written
+   * to disk this time. Pruned on every read as well; this is the backstop.
+   */
+  loginFailures: 20000,
 };
 
 export function insert(name, record) {
@@ -662,6 +670,7 @@ const UNTRACKED_DELETES = new Set([
   "pageviews",         // one row per page per day, pruned on a retention window
   "traffic",           // the retired beacon's history
   "notifications", "deliveries", "automationRuns", "portfolioSnapshots",
+  "loginFailures",     // pruned every time they are read; a ledger entry each would be noise
 ]);
 
 /**

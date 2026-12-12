@@ -26,6 +26,21 @@
  *      wording, which describes the opposite direction of travel
  */
 const B = process.env.BASE || "http://localhost:3391";
+
+/**
+ * A VIEW TOKEN FOR A LINK THAT A BROWSER WOULD CLICK.
+ *
+ * sessionFromQuery() takes only these: a session token in a query string is a
+ * full API credential in a URL, which is the hole the view token closes, so
+ * the server refuses one here exactly as it would in a page.
+ */
+let _vt = "";
+async function viewToken() {
+  if (_vt) return _vt;
+  const res = await fetch(`${B}/api/auth/view-token`, { headers: { authorization: `Bearer ${T}` } });
+  _vt = (await res.json()).token;
+  return _vt;
+}
 let pass = 0, fail = 0;
 const ok = (c, m, x) => { c ? (pass++, console.log("  ✓ " + m)) : (fail++, console.log("  ✗ " + m + (x !== undefined ? "  → " + JSON.stringify(x).slice(0, 400) : ""))); };
 const J = async (r) => { const t = await r.text(); try { return JSON.parse(t); } catch { return { _raw: t.slice(0, 400) }; } };
@@ -318,18 +333,18 @@ ok(doc?.runId === id, "and records the run on the row itself");
 {
   const p = await api(`/api/docs/${doc.id}/parts`, {}, T);
   ok(p.status === 200 && (p.body.parts || []).length === 8, `it prints as eight separate parts (${(p.body.parts || []).length})`, p.body);
-  const one = await fetch(`${B}/api/docs/${doc.id}/render?part=4&token=${encodeURIComponent(T)}`);
+  const one = await fetch(`${B}/api/docs/${doc.id}/render?part=4&token=${encodeURIComponent(await viewToken())}`);
   const html = await one.text();
   ok(one.status === 200, `part 4 renders on its own (${one.status})`);
   ok(/SUB-1/.test(html), "carrying the drafted responses");
-  const whole = await (await fetch(`${B}/api/docs/${doc.id}/render?token=${encodeURIComponent(T)}`)).text();
+  const whole = await (await fetch(`${B}/api/docs/${doc.id}/render?token=${encodeURIComponent(await viewToken())}`)).text();
   ok(/Completeness check/.test(whole), "and the check is headed Completeness check, not Issue check");
   ok(!/Issue check/.test(whole), "the tender pack's wording does not leak in — it describes the opposite direction");
   ok(/EVIDENCE REQUIRED/.test(whole),
      "the evidence we do not hold is on the page as EVIDENCE REQUIRED rather than invented");
   ok(/not a main contractor|does not tender for the design/.test(whole),
      "and the legal note keeps ETABLIX out of main-works scope");
-  const outOfRange = await fetch(`${B}/api/docs/${doc.id}/render?part=9&token=${encodeURIComponent(T)}`);
+  const outOfRange = await fetch(`${B}/api/docs/${doc.id}/render?part=9&token=${encodeURIComponent(await viewToken())}`);
   ok(outOfRange.status >= 400, `a part that does not exist is refused rather than clamped (${outOfRange.status})`);
 }
 

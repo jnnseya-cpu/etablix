@@ -9,6 +9,8 @@
  * platform is ever run on more than one instance this has to move to a shared
  * store, and that is written down rather than assumed.
  */
+import { collection, insert, update, remove } from "./store.js";
+
 const buckets = new Map();
 
 // Bound the map so the limiter cannot itself become the leak.
@@ -146,3 +148,74 @@ export function rateLimit({ name, windowMs = 60_000, max = 20, message, keyOf })
 
 /** For tests and the health view. */
 export const activeBuckets = () => buckets.size;
+
+/**
+ * THE SAME COUNTER, BUT IT SURVIVES THE PROCESS.
+ *
+ * TWO FAULTS, ONE CAUSE. The limiter above holds its buckets in memory, which
+ * is right for a public form and wrong for the one counter that is a security
+ * control rather than a courtesy:
+ *
+ *   1. A RESTART FORGIVES EVERY FAILURE. Thirty wrong passwords, a deploy,
+ *      and the allowance is full again. This platform auto-deploys, and the
+ *      process also exits on an uncaught exception by design — so the login
+ *      failure counter was cleared on a schedule and by anything that could
+ *      make the server throw.
+ *   2. A SECOND INSTANCE DOUBLES IT. Written down as residual risk, and the
+ *      honest reading is that it doubles the ONE limit where doubling matters.
+ *
+ * So the login failure counters live in the store, which is SQLite with WAL on
+ * the data volume: durable across restarts and shared by every process on the
+ * host. The public-form limits stay in memory, because they are volume
+ * control and a DB write per enquiry buys nothing.
+ *
+ * WHAT IS STILL NOT CLOSED, and it is smaller than it was: two CONTAINERS on
+ * different hosts, with separate volumes, still count separately. That needs a
+ * store neither of them owns. One host — which is every deployment this
+ * repository documents — is covered.
+ *
+ * Low volume by construction: only failures are written, and the rows are
+ * pruned whenever they are read.
+ */
+const DURABLE = "loginFailures";
+
+const pruneDurable = (rows, now) => {
+  for (const r of rows.filter((x) => Number(x.resetAt || 0) <= now)) remove(DURABLE, r.id);
+};
+
+/**
+ * durableHit({ windowMs, max, key, peek })
+ *   → { allowed, remaining, retryAfterSeconds }
+ *
+ * The same contract as hit(), so the caller does not care which it is using.
+ */
+export function durableHit({ windowMs, max, key, peek = false }) {
+  const now = Date.now();
+  const k = boundKey(key);
+  let rows;
+  try {
+    rows = collection(DURABLE);
+  } catch {
+    // The store is not available — fall back to the in-memory counter rather
+    // than failing open on the login route.
+    return hit({ windowMs, max, key, peek });
+  }
+  pruneDurable(rows, now);
+  let row = rows.find((r) => r.key === k && Number(r.resetAt || 0) > now);
+  if (!row) {
+    if (peek) return { allowed: 0 < max, remaining: max, retryAfterSeconds: Math.ceil(windowMs / 1000) };
+    row = insert(DURABLE, { key: k, count: 0, resetAt: now + windowMs });
+  }
+  if (!peek) update(DURABLE, row.id, { count: Number(row.count || 0) + 1 });
+  const count = Number(row.count || 0);
+  return {
+    allowed: peek ? count < max : count <= max,
+    remaining: Math.max(0, max - count),
+    retryAfterSeconds: Math.max(1, Math.ceil((Number(row.resetAt) - now) / 1000)),
+  };
+}
+
+/** For the tests: how many failure rows are being held. */
+export const durableKeys = () => {
+  try { return collection(DURABLE).length; } catch { return 0; }
+};

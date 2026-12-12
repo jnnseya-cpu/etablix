@@ -175,7 +175,21 @@ else
     fi
   fi
   say "running the full suite against $SHORT before building"
-  if bash backend/test/run-all.sh >"$GATE_LOG" 2>&1; then
+    # A NEW ADVISORY IS A FAILING BUILD, NOT A NOTE IN A REPORT NOBODY READS.
+  # Ten advisories sat in this tree until somebody looked. `npm audit` needs
+  # the registry, so an unreachable one is reported and does not block —
+  # refusing to deploy because a host is offline would be its own outage. A
+  # reachable registry that finds a high or critical advisory stops the deploy.
+  if npm audit --omit=dev --audit-level=high >>"$LOG" 2>&1; then
+    say "dependency audit clean (nothing high or critical)"
+  elif ! npm ping >/dev/null 2>&1; then
+    say "WARNING: the npm registry is unreachable, so dependencies were NOT audited for this deploy"
+  else
+    say "REFUSING TO DEPLOY: npm audit reports a high or critical advisory. See $LOG. Fix it, or pin it in the overrides block of package.json. Live untouched."
+    exit 1
+  fi
+
+if bash backend/test/run-all.sh >"$GATE_LOG" 2>&1; then
     say "suite passed on $SHORT — building"
   else
     say "REFUSING TO DEPLOY: the suite FAILED on $SHORT. Nothing was built and the live container has not been touched. Failures:"
@@ -189,9 +203,60 @@ fi
 docker build --pull --build-arg BUILD_COMMIT="$SHORT" -t "etablix:$SHORT" -t etablix:candidate . >>"$LOG" 2>&1
 PREV_IMAGE=$(docker inspect --format '{{.Image}}' "$NAME" 2>/dev/null || echo "")
 
+# ---- container hardening, applied to both the candidate and the live run ---
+#
+# The image stopped running as root; these are the rest of the boundary, and
+# they are flags rather than anything in the application because that is where
+# they live. Each one closes a step an attacker takes AFTER getting code to run
+# inside the container, which is the scenario the boundary exists for — this
+# process parses PDFs, spreadsheets and Word files arriving from public forms
+# and reads twenty-five external sites.
+#
+#   --read-only              the image's own files cannot be rewritten, so a
+#                            write primitive cannot backdoor the application.
+#                            The data volume is mounted separately and stays
+#                            writable, which is the only thing that needs to be.
+#   --tmpfs /tmp             because --read-only leaves nowhere to write, and
+#                            Node wants a temp directory. noexec, so nothing
+#                            dropped there can be run.
+#   --cap-drop ALL           a web server needs no Linux capability at all. It
+#                            binds 3000, not 80.
+#   --security-opt           no-new-privileges stops any setuid binary in the
+#     no-new-privileges      image being used to regain what --cap-drop removed.
+#   --pids-limit             a fork bomb in a parser cannot take the host down
+#                            with it.
+#   -m / --memory-swap       a decompression bomb or a runaway parse is bounded
+#                            by the container rather than by the host's OOM
+#                            killer choosing a victim for us.
+#
+# WHY --read-only DOES NOT BREAK THE DATABASE. The root filesystem becomes
+# read-only; volumes do not. The Dockerfile declares
+# VOLUME ["/app/backend/data"], so the live run's -v mount and the candidate's
+# automatic anonymous volume are both still writable — which is the only place
+# this application writes.
+#
+# NOT EXERCISED HERE, AND SAYING SO MATTERS. There is no Docker daemon in the
+# environment these flags were written in, so they are reasoned from the
+# documentation rather than run. What makes that acceptable is the order they
+# are applied in: the CANDIDATE gets them first and has to report healthy on
+# its own commit before step 4 touches the live container. If one of these
+# flags stops the application starting, the deploy refuses and live is
+# untouched — the failure is a blocked deploy, not an outage.
+#
+#   ETABLIX_MEMORY=512m     a host with less to spare
+#   ETABLIX_HARDENING=0     deploy without them, deliberately and on the record
+if [ "${ETABLIX_HARDENING:-1}" = "0" ]; then
+  HARDENING=""
+  say "CONTAINER HARDENING OFF (ETABLIX_HARDENING=0) — running $SHORT writable, with capabilities and no limits"
+else
+  HARDENING="--read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m
+    --cap-drop ALL --security-opt no-new-privileges
+    --pids-limit 512 -m ${ETABLIX_MEMORY:-1g} --memory-swap ${ETABLIX_MEMORY:-1g}"
+fi
+
 # ---- 3. prove the new build answers BEFORE switching -----------------------
 docker rm -f etablix-candidate >/dev/null 2>&1 || true
-docker run -d --name etablix-candidate --network "$NET" \
+docker run -d --name etablix-candidate --network "$NET" $HARDENING \
   -e BUILD_COMMIT="$SHORT" -e ETABLIX_CANDIDATE=1 \
   --env-file "$ENVFILE" etablix:candidate >>"$LOG" 2>&1
 
@@ -217,7 +282,7 @@ wait_for_idle
 [ -n "$PREV_IMAGE" ] && echo "$PREV_IMAGE" > /var/lib/etablix-previous-image
 docker stop -t "$GRACE" "$NAME" >>"$LOG" 2>&1 || true    # -t: let it shut down gracefully
 docker rm "$NAME" >>"$LOG" 2>&1 || true
-docker run -d --name "$NAME" --restart unless-stopped --network "$NET" \
+docker run -d --name "$NAME" --restart unless-stopped --network "$NET" $HARDENING \
   -e BUILD_COMMIT="$SHORT" --env-file "$ENVFILE" \
   -v "$VOLUME:/app/backend/data" "etablix:$SHORT" >>"$LOG" 2>&1
 

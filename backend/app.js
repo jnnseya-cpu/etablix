@@ -9,8 +9,9 @@
 
 import express from "express";
 import { securityHeaders } from "./lib/securityheaders.js";
-import { collection, flush, counts, trimCapped, close as closeStore, recordLedger } from "./lib/store.js";
+import { collection, update, flush, counts, trimCapped, close as closeStore, recordLedger } from "./lib/store.js";
 import { auditSecretStorage } from "./lib/ai.js";
+import { migrateApiKeys } from "./lib/veryx.js";
 import { packBytes } from "./lib/runstore.js";
 import { startHeartbeat, stopHeartbeat, heartbeatState } from "./lib/heartbeat.js";
 import { viewCounter, startViewFlush, stopViewFlush, importLegacyTraffic } from "./lib/reach.js";
@@ -372,6 +373,13 @@ if (trimmed) console.log(`Trimmed ${trimmed} row(s) from capped collections.`);
 const swept = sweepRunPacks();
 if (swept) console.log(`Removed ${swept} orphaned run pack(s) from the disk.`);
 auditSecretStorage();
+// API keys minted before they were hashed are brought across in place: the
+// same string keeps working, the clear-text copy stops existing, and nobody
+// has to rotate an integration. See migrateApiKeys in lib/veryx.js.
+{
+  const moved = migrateApiKeys({ collection, update });
+  if (moved) console.log(`Hashed ${moved} API key(s) that were stored in plain text; they continue to work unchanged.`);
+}
 const imported = importLegacyTraffic(); // one counter, not two: bring the retired beacon's history across
 if (imported) console.log(`Imported ${imported} page view(s) from the retired browser beacon.`);
 startViewFlush(); // page-view counts accumulate in memory; write them out once a minute

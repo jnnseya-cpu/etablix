@@ -63,9 +63,42 @@ function sign(data) {
   return crypto.createHmac("sha256", SECRET).update(data).digest("base64url");
 }
 
+/**
+ * A NAVIGATION CREDENTIAL, WHICH IS NOT A SESSION.
+ *
+ * A browser sends no Authorization header when a person clicks a link, so
+ * three endpoints — a file download, a document render and an email preview —
+ * took the token from the query string. The token they were given was the
+ * SESSION token: a full twelve-hour credential for the whole API, placed in a
+ * URL, where it reaches proxy logs, browser history, a bookmark, and anything
+ * else that records a URL.
+ *
+ * So a link now carries a different thing. A view token says only who the
+ * reader is, expires in fifteen minutes, and is REFUSED by requireAuth — so
+ * one lifted out of a log cannot call a single API endpoint. The session
+ * token, in turn, is refused in a query string, which is what stops the next
+ * person reintroducing the hole by writing ?token=${token} again.
+ *
+ * `typ` is absent on tokens issued before this existed. Those are read as
+ * sessions, which is what they are, and the twelve-hour expiry retires them.
+ */
+export const VIEW_TTL_MINUTES = 15;
+
+export function issueViewToken(user) {
+  const payload = {
+    sub: user.id,
+    typ: "view",
+    iat: Date.now(),
+    exp: Date.now() + VIEW_TTL_MINUTES * 60 * 1000,
+  };
+  const body = b64url(JSON.stringify(payload));
+  return `${body}.${sign(body)}`;
+}
+
 export function issueToken(user) {
   const payload = {
     sub: user.id,
+    typ: "session",
     email: user.email,
     name: user.name,
     role: user.role,

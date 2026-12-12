@@ -84,6 +84,40 @@ export const apiKeyPreview = (k) =>
 export const plaintextApiKeys = (rows) =>
   (rows || []).filter((k) => k && !k.keyHash && typeof k.key === "string").length;
 
+/**
+ * BRING THE OLD KEYS ACROSS, RATHER THAN ASKING SOMEBODY TO ROTATE THEM.
+ *
+ * When keys stopped being stored in the clear, the rows minted before that
+ * change were left as they were — matched on their plaintext value so a
+ * deploy would not lock an installation out of its own API — and the plan
+ * written down was "rotate each one, which no code can do on the holder's
+ * behalf".
+ *
+ * THAT WAS WRONG, and it is worth saying so rather than quietly fixing it.
+ * Rotation is what you need when you cannot produce the hash, and the hash of
+ * a key you are holding in plain text is one line of SHA-256. Hashing the
+ * stored value and deleting the plaintext leaves the key WORKING — the holder
+ * presents the same string, it hashes to the same digest, it matches. Nobody
+ * is told anything, nothing is reissued, and the clear-text copy stops
+ * existing. Asking the director to chase down every integration was a chore
+ * invented by not thinking it through.
+ *
+ * Run once at boot. Idempotent: a row that already has a keyHash is skipped.
+ */
+export function migrateApiKeys({ collection, update }) {
+  const rows = collection("apiKeys");
+  const stale = rows.filter((k) => k && !k.keyHash && typeof k.key === "string" && k.key.length > 0);
+  for (const k of stale) {
+    update("apiKeys", k.id, {
+      keyHash: hashApiKey(k.key),
+      keyPrefix: String(k.key).slice(0, 11),
+      key: undefined,          // the plaintext stops existing
+      keyMigratedAt: Date.now(),
+    });
+  }
+  return stale.length;
+}
+
 export const RISK_CATEGORIES = [
   "procurement", "programme", "commercial", "technical",
   "health_safety", "environmental", "resource", "contractual", "external",

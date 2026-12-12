@@ -22,6 +22,15 @@ export function requireAuth(req, res, next) {
   const token = header.startsWith("Bearer ") ? header.slice(7) : null;
   const payload = verifyToken(token);
   if (!payload) return res.status(401).json({ error: "Authentication required." });
+  /*
+   * A VIEW TOKEN IS NOT A SESSION. It exists so a link can carry something in
+   * a URL that is not a credential for the whole API, and that is only true if
+   * this refuses it. Without this line a token out of a proxy log would be a
+   * bearer token.
+   */
+  if (payload.typ === "view") {
+    return res.status(401).json({ error: "That token is only valid for opening a document link, not for the API." });
+  }
 
   const user = collection("users").find((u) => u.id === payload.sub);
   if (!user || user.active === false) {
@@ -53,6 +62,12 @@ export function requireRole(...roles) {
 export function sessionFromQuery(token) {
   const payload = verifyToken(token);
   if (!payload) return null;
+  /*
+   * ONLY a view token. A session token in a query string is the hole this
+   * exists to close, and accepting one "for convenience" would leave the
+   * footgun loaded for whoever writes the next link.
+   */
+  if (payload.typ !== "view") return null;
   const user = collection("users").find((u) => u.id === payload.sub);
   if (!user || user.active === false) return null;
   if (typeof user.sessionsValidFrom === "number" && (payload.iat || 0) < user.sessionsValidFrom) return null;

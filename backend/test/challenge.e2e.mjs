@@ -19,6 +19,21 @@
  *     under its own heading rather than another product's.
  */
 const B = process.env.BASE || "http://localhost:3391";
+
+/**
+ * A VIEW TOKEN FOR A LINK THAT A BROWSER WOULD CLICK.
+ *
+ * sessionFromQuery() takes only these: a session token in a query string is a
+ * full API credential in a URL, which is the hole the view token closes, so
+ * the server refuses one here exactly as it would in a page.
+ */
+let _vt = "";
+async function viewToken() {
+  if (_vt) return _vt;
+  const res = await fetch(`${B}/api/auth/view-token`, { headers: { authorization: `Bearer ${T}` } });
+  _vt = (await res.json()).token;
+  return _vt;
+}
 let pass = 0, fail = 0;
 const ok = (c, m, x) => { c ? (pass++, console.log("  ✓ " + m)) : (fail++, console.log("  ✗ " + m + (x !== undefined ? "  → " + JSON.stringify(x).slice(0, 400) : ""))); };
 const J = async (r) => { const t = await r.text(); try { return JSON.parse(t); } catch { return { _raw: t.slice(0, 400) }; } };
@@ -131,11 +146,11 @@ ok(/^CHR-/.test(doc?.number || ""), `numbered in its own series (${doc?.number})
 {
   const p = await api(`/api/docs/${doc.id}/parts`, {}, T);
   ok((p.body.parts || []).length === 11, `it prints as eleven parts (${(p.body.parts || []).length})`);
-  const ten = await fetch(`${B}/api/docs/${doc.id}/render?part=10&token=${encodeURIComponent(T)}`);
+  const ten = await fetch(`${B}/api/docs/${doc.id}/render?part=10&token=${encodeURIComponent(await viewToken())}`);
   const html10 = await ten.text();
   ok(ten.status === 200, `part 10, the findings register, renders on its own (${ten.status})`);
   ok(/CRITICAL/.test(html10), "carrying the severities");
-  const whole = await (await fetch(`${B}/api/docs/${doc.id}/render?token=${encodeURIComponent(T)}`)).text();
+  const whole = await (await fetch(`${B}/api/docs/${doc.id}/render?token=${encodeURIComponent(await viewToken())}`)).text();
   ok(/Challenge check/.test(whole), "and the check is headed Challenge check");
   ok(!/Continuity check|Completeness check|Payment check/.test(whole), "not another product's wording");
   ok(/ADVERSARIAL REVIEW and not an approval/.test(whole),

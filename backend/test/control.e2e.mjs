@@ -22,6 +22,21 @@
  *      NOT claim to be a certificate under any contract
  */
 const B = process.env.BASE || "http://localhost:3391";
+
+/**
+ * A VIEW TOKEN FOR A LINK THAT A BROWSER WOULD CLICK.
+ *
+ * sessionFromQuery() takes only these: a session token in a query string is a
+ * full API credential in a URL, which is the hole the view token closes, so
+ * the server refuses one here exactly as it would in a page.
+ */
+let _vt = "";
+async function viewToken() {
+  if (_vt) return _vt;
+  const res = await fetch(`${B}/api/auth/view-token`, { headers: { authorization: `Bearer ${T}` } });
+  _vt = (await res.json()).token;
+  return _vt;
+}
 let pass = 0, fail = 0;
 const ok = (c, m, x) => { c ? (pass++, console.log("  ✓ " + m)) : (fail++, console.log("  ✗ " + m + (x !== undefined ? "  → " + JSON.stringify(x).slice(0, 400) : ""))); };
 const J = async (r) => { const t = await r.text(); try { return JSON.parse(t); } catch { return { _raw: t.slice(0, 400) }; } };
@@ -127,11 +142,11 @@ ok(/^MCR-/.test(doc?.number || ""), `numbered in its own series (${doc?.number})
 {
   const p = await api(`/api/docs/${doc.id}/parts`, {}, T);
   ok((p.body.parts || []).length === 8, `it prints as eight parts (${(p.body.parts || []).length})`);
-  const five = await fetch(`${B}/api/docs/${doc.id}/render?part=5&token=${encodeURIComponent(T)}`);
+  const five = await fetch(`${B}/api/docs/${doc.id}/render?part=5&token=${encodeURIComponent(await viewToken())}`);
   const html5 = await five.text();
   ok(five.status === 200, `part 5, the payment recommendations, renders on its own (${five.status})`);
   ok(/CA-1/.test(html5), "carrying the control account references");
-  const whole = await (await fetch(`${B}/api/docs/${doc.id}/render?token=${encodeURIComponent(T)}`)).text();
+  const whole = await (await fetch(`${B}/api/docs/${doc.id}/render?token=${encodeURIComponent(await viewToken())}`)).text();
   ok(/Payment check/.test(whole), "and the check is headed Payment check");
   ok(!/Issue check|Completeness check/.test(whole), "not another product's wording");
   ok(/ETABLIX RECOMMENDS AND THE CLIENT PAYS|ETABLIX never holds supply-chain money/.test(whole),

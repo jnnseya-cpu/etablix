@@ -10,6 +10,21 @@
  * closure being logged.
  */
 const B = process.env.BASE || "http://localhost:3391";
+
+/**
+ * A VIEW TOKEN FOR A LINK THAT A BROWSER WOULD CLICK.
+ *
+ * sessionFromQuery() takes only these: a session token in a query string is a
+ * full API credential in a URL, which is the hole the view token closes, so
+ * the server refuses one here exactly as it would in a page.
+ */
+let _vt = "";
+async function viewToken() {
+  if (_vt) return _vt;
+  const res = await fetch(`${B}/api/auth/view-token`, { headers: { authorization: `Bearer ${T}` } });
+  _vt = (await res.json()).token;
+  return _vt;
+}
 let pass = 0, fail = 0;
 const ok = (c, m, x) => { c ? (pass++, console.log("  ✓ " + m)) : (fail++, console.log("  ✗ " + m + (x !== undefined ? "  → " + JSON.stringify(x).slice(0, 400) : ""))); };
 const J = async (r) => { const t = await r.text(); try { return JSON.parse(t); } catch { return { _raw: t.slice(0, 400) }; } };
@@ -139,11 +154,11 @@ ok(/^IFR-/.test(doc?.number || ""), `numbered in its own series (${doc?.number})
 {
   const p = await api(`/api/docs/${doc.id}/parts`, {}, T);
   ok((p.body.parts || []).length === 8, `it prints as eight parts (${(p.body.parts || []).length})`);
-  const three = await fetch(`${B}/api/docs/${doc.id}/render?part=3&token=${encodeURIComponent(T)}`);
+  const three = await fetch(`${B}/api/docs/${doc.id}/render?part=3&token=${encodeURIComponent(await viewToken())}`);
   const html3 = await three.text();
   ok(three.status === 200, `part 3, the movement log, renders on its own (${three.status})`);
   ok(/CARRIED FORWARD|CLOSED/.test(html3), "carrying the movements");
-  const whole = await (await fetch(`${B}/api/docs/${doc.id}/render?token=${encodeURIComponent(T)}`)).text();
+  const whole = await (await fetch(`${B}/api/docs/${doc.id}/render?token=${encodeURIComponent(await viewToken())}`)).text();
   ok(/Continuity check/.test(whole), "and the check is headed Continuity check");
   ok(!/Issue check|Completeness check|Payment check/.test(whole), "not another product's wording");
   ok(/RECORDS ownership as the project has agreed it; it does not assign it/.test(whole),

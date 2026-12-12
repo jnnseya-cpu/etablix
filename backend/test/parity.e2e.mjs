@@ -23,6 +23,21 @@
 import { spawn } from "node:child_process";
 const PORT = process.env.PORT || 3411;
 const B = `http://localhost:${PORT}`;
+
+/**
+ * A VIEW TOKEN FOR A LINK THAT A BROWSER WOULD CLICK.
+ *
+ * sessionFromQuery() takes only these: a session token in a query string is a
+ * full API credential in a URL, which is the hole the view token closes, so
+ * the server refuses one here exactly as it would in a page.
+ */
+let _vt = "";
+async function viewToken() {
+  if (_vt) return _vt;
+  const res = await fetch(`${B}/api/auth/view-token`, { headers: { authorization: `Bearer ${T}` } });
+  _vt = (await res.json()).token;
+  return _vt;
+}
 let pass = 0, fail = 0, mock = null, srv = null;
 const ok = (c, m, x) => { c ? (pass++, console.log("  ✓ " + m)) : (fail++, console.log("  ✗ " + m + (x ? "  → " + JSON.stringify(x).slice(0, 300) : ""))); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -185,7 +200,7 @@ for (const c of CASES) {
   ok(Boolean(d?.documentNumber?.startsWith(c.prefix)),
      `in its own series: ${d?.documentNumber}`);
 
-  const html = await (await fetch(`${B}/api/docs/${d.documentId}/render?token=${encodeURIComponent(T)}`)).text();
+  const html = await (await fetch(`${B}/api/docs/${d.documentId}/render?token=${encodeURIComponent(await viewToken())}`)).text();
   ok(html.includes(c.title), `the branded document carries its own title: ${c.title}`);
   ok(/ETABLIX<small>INTEGRATED SITE SERVICES/.test(html) && /15405437/.test(html),
      "with the wordmark and company particulars — issuable as it stands");
@@ -254,7 +269,7 @@ console.log("\n--- the tender pack that goes to market\n");
   ok(Boolean(d?.documentNumber?.startsWith("ITT-")), `in its own series: ${d?.documentNumber}`);
 
   // --- and now the thing this whole stage exists for: SEPARATE FILES.
-  const R = async (q = "") => (await fetch(`${B}/api/docs/${d.documentId}/render?token=${encodeURIComponent(T)}${q}`)).text();
+  const R = async (q = "") => (await fetch(`${B}/api/docs/${d.documentId}/render?token=${encodeURIComponent(await viewToken())}${q}`)).text();
 
   const whole = await R();
   ok(/Instructions to tenderers/.test(whole) && /Form of tender/.test(whole), "the bound pack carries every part");
@@ -277,7 +292,7 @@ console.log("\n--- the tender pack that goes to market\n");
   const p7 = await R("&part=7");
   ok(/collusion/.test(p7) && !/Scope ref/.test(p7), "part 7 renders on its own as the form of tender");
 
-  const bad = await fetch(`${B}/api/docs/${d.documentId}/render?token=${encodeURIComponent(T)}&part=9`);
+  const bad = await fetch(`${B}/api/docs/${d.documentId}/render?token=${encodeURIComponent(await viewToken())}&part=9`);
   ok(bad.status === 404, "a link to a part that does not exist is refused, not quietly clamped to the last one");
 
   const listed = await api(`/api/docs/${d.documentId}/parts`, {}, T);
@@ -295,13 +310,13 @@ console.log("\n--- the boundaries that must be printed\n");
 {
   const docs = (await api("/api/docs", {}, T)).b.documents || [];
   const village = docs.find((x) => x.number?.startsWith("WVR-"));
-  const html = await (await fetch(`${B}/api/docs/${village.id}/render?token=${encodeURIComponent(T)}`)).text();
+  const html = await (await fetch(`${B}/api/docs/${village.id}/render?token=${encodeURIComponent(await viewToken())}`)).text();
   ok(/NOT A FIRE STRATEGY|not a fire strategy/i.test(html),
      "the village package says on its face that it is NOT a fire strategy — people sleep there");
   ok(/fire and rescue authority/i.test(html), "and names who must determine it");
 
   const tev = docs.find((x) => x.number?.startsWith("TEV-"));
-  const th = await (await fetch(`${B}/api/docs/${tev.id}/render?token=${encodeURIComponent(T)}`)).text();
+  const th = await (await fetch(`${B}/api/docs/${tev.id}/render?token=${encodeURIComponent(await viewToken())}`)).text();
   ok(/does not award|does not place orders/i.test(th),
      "the evaluation says on its face that ETABLIX does not award or place orders");
 }
