@@ -336,7 +336,12 @@ specification point already used on the cross-border link above; the security
 specification changing CATEGORY rather than degree when the long-lead plant
 arrives, because the exposure stops being a replacement cost and becomes months
 of manufacture, and that step falls mid-programme rather than when the compound
-is first built.
+is first built; a public local-employment and apprenticeship commitment being
+easier to meet on the temporary establishment than on the specialist civils it
+sits on, because welfare, catering, waste, security and accommodation are
+SERVICES a regional supply chain can actually hold — and being the one scope
+written last, so the package best able to meet the commitment is the one most
+likely to be let outside the region, for reasons of timing rather than intent.
 
 **This supersedes** the "never pitch, never name ETABLIX" rule in
 `business/marketing/linkedin-daily-comments.md`. That rule's reasoning — that a
