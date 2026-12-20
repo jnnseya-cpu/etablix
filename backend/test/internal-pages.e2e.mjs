@@ -56,6 +56,11 @@ if (!binary) {
 }
 
 if (!binary) {
+  // The marker run-all.sh greps for, so the summary says SKIPPED rather than
+  // printing nothing and reading as a pass. This suite has skipped silently on
+  // the deploy host since the host never had Chromium — which is why it looked
+  // fine while the document suites failed beside it.
+  console.log("SUITE-SKIPPED: no Chromium on this machine, so the internal pages are not verified here");
   console.log("\n=== the internal pages, in a real browser ===\n");
   console.log("  — skipped: no Chromium on this machine. The pages are not verified here.\n");
   process.exit(0);

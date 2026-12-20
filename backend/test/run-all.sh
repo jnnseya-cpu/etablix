@@ -93,7 +93,14 @@ for t in $SUITES; do
   if BASE=http://localhost:$PORT DATA="$DATA" MOCK_LOG="$LOGS/mock-log.json" \
      ETABLIX_SIGNALS_SOURCES="$DATA/signals-sources.json" \
      ETABLIX_DATA_DIR="${SOAKDIR:-$DATA}" node "backend/test/$t.mjs" > "$LOGS/$t.log" 2>&1; then
-    grep -Eo '[0-9]+ (passed|full circles)' "$LOGS/$t.log" | tail -1
+    # Same rule as the unit loop: a suite that skipped must not print a count
+    # it did not earn, or nothing at all, which reads as a pass either way.
+    if grep -q '^SUITE-SKIPPED:' "$LOGS/$t.log" 2>/dev/null; then
+      echo "SKIPPED — $(sed -n 's/^SUITE-SKIPPED: //p' "$LOGS/$t.log" | head -1)"
+      skipped=$((skipped + 1))
+    else
+      grep -Eo '[0-9]+ (passed|full circles)' "$LOGS/$t.log" | tail -1
+    fi
   else
     echo "FAILED  → $LOGS/$t.log"; fail=1
   fi
