@@ -46,6 +46,17 @@ process.env.ETABLIX_DATA_DIR = TMP;      // BEFORE the import: read at load time
  * module init, so every instance gets it, and it is ignored when
  * NODE_ENV=production.
  */
+/*
+ * AND NODE_ENV, for the same reason. The fetcher ignores the variable above
+ * when NODE_ENV=production — deliberately, so that an env file copied from
+ * staging cannot disable an SSRF guard on a live box. run-all.sh pins
+ * NODE_ENV=test for the whole suite, but this file is also run on its own
+ * during development, and on a production server a bare `node
+ * ratelimit.test.mjs` would otherwise fail for a reason that has nothing to
+ * do with rate limiting. A test process is not production; saying so here
+ * makes the file honest standalone.
+ */
+if (process.env.NODE_ENV === "production") process.env.NODE_ENV = "test";
 process.env.ETABLIX_ALLOW_PRIVATE_FETCH = "1";
 
 const F = await import("../lib/signals/fetch.js");

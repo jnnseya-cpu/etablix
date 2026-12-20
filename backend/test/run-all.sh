@@ -13,6 +13,26 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 
+# THE SUITE RUNS IN A KNOWN ENVIRONMENT, NOT THE HOST'S.
+#
+# This cost twenty-four days of a stale live site, and the cause was one
+# inherited variable. deploy.sh runs this script on the VPS as its test gate,
+# with whatever environment the deploy shell carries — and a production server
+# carries NODE_ENV=production. The signals fetcher's address guard refuses its
+# own test escape hatch when NODE_ENV=production, deliberately and loudly, so
+# that an env file copied from staging cannot disable an SSRF guard on a live
+# box. That is the right behaviour for the fetcher and it made the suite fail
+# on the one machine whose opinion decides whether anything ships.
+#
+# The symptom was perfect: green here, red there, deploy refused every time,
+# and nothing anywhere saying the live site had stopped moving.
+#
+# A test run is not production. Pinning it says so, rather than depending on
+# what the invoking shell happens to hold. Tests that need to check
+# production-only behaviour set NODE_ENV themselves, in process, and put it
+# back (see hardening.test.mjs).
+export NODE_ENV=test
+
 PORT=${PORT:-3391}
 MOCK_PORT=${MOCK_PORT:-4191}
 DATA=$(mktemp -d)

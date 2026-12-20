@@ -185,8 +185,17 @@ console.log("\n=== the fetcher will not walk a request into the private network 
   for (const [url, what] of targets) {
     ok(Boolean(await F.refuseUrl(url)), `refused: ${what}`, url);
   }
-  ok((await F.refuseUrl("https://www.find-tender.service.gov.uk/api/1.0/ocdsReleasePackages")) === null,
-     "AND A REAL SOURCE IS STILL ALLOWED — a guard that refuses everything is not a guard");
+  /*
+   * A GUARD THAT REFUSES EVERYTHING IS NOT A GUARD, so something public has to
+   * be allowed through. Checked against a LITERAL public address rather than a
+   * hostname: checkUrl short-circuits a literal and never calls the resolver,
+   * so this asserts the guard's judgement without also asserting that the
+   * machine running the tests has working DNS. The first version used a real
+   * source URL, which made a unit test depend on egress — and the test gate
+   * runs on a server whose egress is not this one's.
+   */
+  ok((await F.refuseUrl("https://1.1.1.1/anything")) === null,
+     "AND A PUBLIC ADDRESS IS STILL ALLOWED — a guard that refuses everything is not a guard");
 
   const r = await F.politeFetch("http://169.254.169.254/latest/meta-data/");
   ok(r.ok === false && r.refused === true,
@@ -210,8 +219,8 @@ console.log("\n=== the fetcher will not walk a request into the private network 
    */
   ok(/lookup: \(hostname, opts, cb\)/.test(src) && /new mod\.Agent\(/.test(src),
      "the request goes through an Agent with a custom lookup, so what WE resolved is where the socket goes");
-  const chosen = await F.checkUrl("https://www.find-tender.service.gov.uk/api/1.0/ocdsReleasePackages");
-  ok(chosen.refused === null && /^\d+\.\d+\.\d+\.\d+$|:/.test(String(chosen.address)),
+  const chosen = await F.checkUrl("https://1.1.1.1/anything");
+  ok(chosen.refused === null && chosen.address === "1.1.1.1" && chosen.family === 4,
      `checkUrl returns the address it validated, which is what gets pinned (${chosen.address})`, JSON.stringify(chosen));
   ok(/accept-encoding": "identity"/.test(src),
      "and it asks for identity rather than brotli, which takes Node's Brotli decoder off the path that reads twenty-five sites this business does not control");
