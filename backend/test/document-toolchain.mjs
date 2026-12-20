@@ -70,6 +70,17 @@ export function documentToolchain() {
 export function skipWithoutToolchain(heading) {
   const tc = documentToolchain();
   if (tc.present) return false;
+  /*
+   * A MARKER THE RUNNER CAN SEE, not only a sentence a person could.
+   *
+   * The first version of this printed its reason into the suite's own log
+   * file — which run-all.sh redirects and nobody opens — so the summary line
+   * read "bid-documents.test  ok" for a suite that had run nothing at all.
+   * That is exactly the defect lock.test exists to prevent ("a test that is
+   * not run is a file that looks like one"), reintroduced by the fix for it.
+   * run-all.sh greps for this prefix and prints "skipped" instead of "ok".
+   */
+  console.log(`SUITE-SKIPPED: ${tc.why}`);
   console.log(`\n=== ${heading} ===\n`);
   console.log(`  — skipped: ${tc.why}.`);
   console.log("    The documents are NOT verified on this machine. They are verified where");

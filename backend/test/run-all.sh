@@ -38,6 +38,7 @@ MOCK_PORT=${MOCK_PORT:-4191}
 DATA=$(mktemp -d)
 LOGS=$(mktemp -d)
 fail=0
+skipped=0
 
 cleanup() {
   [ -n "${SRV:-}" ] && kill "$SRV" 2>/dev/null
@@ -50,7 +51,18 @@ trap cleanup EXIT
 echo "=== unit ==="
 for t in clientflow.test delivery-models.test public-claims.test comment-form.test brand-naming.test tendercheck.test positionguard.test bidprogramme.test estimateofrecord.test practitioner.test trendintel.test trendintel-embedded.test agentos.test agentos-controls.test agentos-aggregates.test lock.test approach-brief.test credentials.test ratelimit.test retired-urls.test workingdays.test pricing.test tenderpack.test seo.test editorial.test reach.test deletion.test bidcheck.test controlcheck.test interfacecheck.test challengecheck.test platformwrite.test engines.test preflight.test mobile.test contrast.test after-login.test samplecopy.test l7-properties.test l7-kernel.test l7-engines.test l7-runtime.test architecture.test boundaries.test security.test hardening.test mfa.test autofix.test mock.test indexnow.test deploy.test mail.test backup.test backup-stamp.test vendor-silence.test signals.test contracthunt.test misclassification.test accreditations.test queuenoise.test bid-documents.test render-brief.test bid-documents.test pipeline.test concurrent.test store-kill.test; do
   printf '  %-22s ' "$t"
-  if node "backend/test/$t.mjs" > "$LOGS/$t.log" 2>&1; then echo "ok"; else echo "FAILED  → $LOGS/$t.log"; fail=1; fi
+  if node "backend/test/$t.mjs" > "$LOGS/$t.log" 2>&1; then
+    # A SUITE THAT SKIPPED MUST NOT READ AS ONE THAT PASSED. See the note in
+    # document-toolchain.mjs: the reason goes to the suite's own log, which is
+    # redirected, so without this the summary says "ok" for a suite that ran
+    # nothing.
+    if grep -q '^SUITE-SKIPPED:' "$LOGS/$t.log" 2>/dev/null; then
+      echo "SKIPPED — $(sed -n 's/^SUITE-SKIPPED: //p' "$LOGS/$t.log" | head -1)"
+      skipped=$((skipped + 1))
+    else
+      echo "ok"
+    fi
+  else echo "FAILED  → $LOGS/$t.log"; fail=1; fi
 done
 
 MOCK_PORT=$MOCK_PORT MOCK_DELAY=${MOCK_DELAY:-200} MOCK_LOG="$LOGS/mock-log.json" node backend/test/mock-anthropic.mjs > "$LOGS/mock.log" 2>&1 &
@@ -140,5 +152,9 @@ fi
 [ "${KEEP:-0}" = "1" ] || rm -rf "$RRDATA"
 
 echo
+if [ "${skipped:-0}" -gt 0 ]; then
+  echo "=== ${skipped} suite(s) SKIPPED on this machine — see the SKIPPED lines above ==="
+  echo "    Skipped is not passed. Whatever they cover is unverified here."
+fi
 [ $fail -eq 0 ] && echo "=== everything passed ===" || echo "=== there are failures above ==="
 exit $fail
