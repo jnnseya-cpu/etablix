@@ -119,6 +119,167 @@ export const SOURCES = {
     title: "Construction site transport safety",
     publisher: "Health and Safety Executive",
   },
+
+  /* ---------------------------------------------------------------------
+   * UK Construction Recruitment Assessment 2026-2028.
+   *
+   * Thirty-two sources, every one a primary release or the publisher's own
+   * report. They are listed here rather than inline because the assessment
+   * rests entirely on them: it claims no survey of its own, and a reader who
+   * cannot click through to the ONS series behind a figure has been asked to
+   * take the figure on trust. build-blog.mjs turns each into a schema.org
+   * citation on the published page.
+   * ------------------------------------------------------------------- */
+  onsJp9l: {
+    url: "https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/employmentandemployeetypes/timeseries/jp9l/lms",
+    title: "UK job vacancies (thousands) - construction, series JP9L",
+    publisher: "Office for National Statistics",
+  },
+  onsVacancies: {
+    url: "https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/employmentandemployeetypes/bulletins/jobsandvacanciesintheuk/december2026",
+    title: "Vacancies and jobs in the UK: December 2026",
+    publisher: "Office for National Statistics",
+  },
+  onsConstructionOutput: {
+    url: "https://www.ons.gov.uk/businessindustryandtrade/constructionindustry/bulletins/constructionoutputingreatbritain/october2026",
+    title: "Construction output in Great Britain: October 2026",
+    publisher: "Office for National Statistics",
+  },
+  onsDataSources: {
+    url: "https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/employmentandemployeetypes/methodologies/comparisonoflabourmarketdatasources",
+    title: "Comparison of labour market data sources: vacancies and jobs",
+    publisher: "Office for National Statistics",
+  },
+  onsUnem03: {
+    url: "https://www.ons.gov.uk/employmentandlabourmarket/peoplenotinwork/unemployment/datasets/unemploymentbypreviousindustrialsectorunem03",
+    title: "UNEM03: Unemployment by previous industrial sector",
+    publisher: "Office for National Statistics",
+  },
+  cpaAutumn: {
+    url: "https://constructionproducts.org.uk/news-media-events/news/2026/october/cpa-releases-autumn-forecasts-2026/",
+    title: "CPA releases Autumn Forecasts 2026",
+    publisher: "Construction Products Association",
+  },
+  cpaSectorDetail: {
+    url: "https://specificationonline.co.uk/articles/2026-10-28/cpa-downgrades-2027-growth-forecast",
+    title: "CPA downgrades 2027 growth forecast - detailed sector and 2028 figures",
+    publisher: "Specification Online",
+  },
+  citbOutlook: {
+    url: "https://www.citb.co.uk/cwo/index.html",
+    title: "Construction Workforce Outlook 2026-2030",
+    publisher: "Construction Industry Training Board",
+  },
+  fmbStateOfTrade: {
+    url: "https://www.fmb.org.uk/resource/state-of-trade-h1-2026-skills-rising-costs-and-ai-adoption.html",
+    title: "State of Trade H1 2026: skills, rising costs and adoption",
+    publisher: "Federation of Master Builders / Chartered Institute of Building",
+  },
+  fmbSurveyFull: {
+    url: "https://www.fmb.org.uk/static/3f84b489-d517-459a-ba34c9d8e03312a5/FMBState-of-Trade-Survey-FirstHalf-2026Final.pdf",
+    title: "State of Trade Survey, first half 2026 - full survey",
+    publisher: "Federation of Master Builders / Chartered Institute of Building",
+  },
+  bccHiring: {
+    url: "https://www.britishchambers.org.uk/news/2026/10/hiring-pain-persists-for-the-majority-of-firms/",
+    title: "Hiring pain persists for the majority of firms, 22 October 2026",
+    publisher: "British Chambers of Commerce",
+  },
+  kpmgRecJobs: {
+    url: "https://kpmg.com/uk/en/media/press-releases/2026/12/kpmg-and-rec-uk-report-on-jobs-december-2026.html",
+    title: "UK Report on Jobs: December 2026",
+    publisher: "KPMG / Recruitment and Employment Confederation",
+  },
+  nistaPipeline: {
+    url: "https://www.gov.uk/government/news/infrastructure-pipeline-includes-73-bn-more-investment-supporting-skills-jobs-and-growth",
+    title: "Infrastructure pipeline update, 2 December 2026",
+    publisher: "NISTA / HM Treasury",
+  },
+  nistaData: {
+    url: "https://pipeline.nista.grid.civilservice.gov.uk/main",
+    title: "Infrastructure Pipeline, December 2026 interactive data",
+    publisher: "National Infrastructure and Service Transformation Authority",
+  },
+  constructionJobsPlan: {
+    url: "https://www.gov.uk/government/publications/construction-jobs-plan",
+    title: "Construction Jobs Plan, published 19 October 2026",
+    publisher: "Department for Business, Innovation, Science and Trade",
+  },
+  employerSkillsSurvey: {
+    url: "https://explore-education-statistics.service.gov.uk/find-statistics/employer-skills-survey/2024",
+    title: "Employer Skills Survey 2024",
+    publisher: "Department for Education",
+  },
+  scfMarketIntelligence: {
+    url: "https://southernconstructionframework.gov.uk/wp-content/uploads/2026/11/SCF-Market-Intelligence-Report-Q3-V3.pdf",
+    title: "Market Intelligence Report, Q3 2026",
+    publisher: "Southern Construction Framework",
+  },
+  insolvencyStats: {
+    url: "https://www.gov.uk/government/statistics/company-insolvencies-october-2026/commentary-company-insolvency-statistics-october-2026",
+    title: "Company insolvency statistics, October 2026",
+    publisher: "Insolvency Service",
+  },
+  hmrcEmployerRates: {
+    url: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027",
+    title: "Rates and thresholds for employers 2026 to 2027",
+    publisher: "HM Revenue & Customs",
+  },
+  bcisWorkforce: {
+    url: "https://bcis.co.uk/news/latest-construction-workforce-figures/",
+    title: "Latest construction workforce figures, Q3 2026",
+    publisher: "Building Cost Information Service",
+  },
+  icoAiRecruitment: {
+    url: "https://ico.org.uk/action-weve-taken/audits-and-overview-reports/2024/11/ai-tools-used-in-recruitment/",
+    title: "Audit outcomes: tools used in recruitment, November 2024",
+    publisher: "Information Commissioner's Office",
+  },
+  ageingBetterRecruitment: {
+    url: "https://ageing-better.org.uk/tackling-ageism-recruitment",
+    title: "Tackling ageism in recruitment",
+    publisher: "Centre for Ageing Better",
+  },
+  bsrApprovalData: {
+    url: "https://www.gov.uk/government/publications/building-safety-regulator-building-control-approval-application-data-september-to-december-2026/building-safety-regulator-building-control-approval-data-september-to-december-2026",
+    title: "Building control approval application data, September to December 2026",
+    publisher: "Building Safety Regulator",
+  },
+  naoHs2Reset: {
+    url: "https://www.nao.org.uk/reports/high-speed-two-reset/",
+    title: "High Speed Two: reset",
+    publisher: "National Audit Office",
+  },
+  ofgemRiio3: {
+    url: "https://www.ofgem.gov.uk/decision/riio-3-final-determinations-electricity-transmission-gas-distribution-and-gas-transmission-sectors",
+    title: "RIIO-3 final determinations for energy networks, 4 December 2025",
+    publisher: "Ofgem",
+  },
+  ofwatPr24: {
+    url: "https://www.ofwat.gov.uk/wp-content/uploads/2024/12/PR24-final-determinations-Our-approach.pdf",
+    title: "PR24 final determinations: our approach",
+    publisher: "Ofwat",
+  },
+  arcadisTenderPrices: {
+    url: "https://www.arcadis.com/en/news/global/2026/arcadis-cuts-building-tender-price-forecasts-as-construction-pipeline-falls-25/",
+    title: "UK construction tender price forecasts, December 2026",
+    publisher: "Arcadis",
+  },
+  smallBusinessCommissioner: {
+    url: "https://www.smallbusinesscommissioner.gov.uk/fpc/construction-firms-urged-to-break-the-late-payment-chain/",
+    title: "Construction firms urged to break the late payment chain, 25 November 2026",
+    publisher: "Office of the Small Business Commissioner",
+  },
+  skillsEnglandCleanEnergy: {
+    url: "https://assets.publishing.service.gov.uk/media/6a18577d050971fbebf3bbe7/sna_clean_energy.pdf",
+    title: "Sector Skills Needs Assessment: Clean Energy, 2026",
+    publisher: "Skills England / DESNZ",
+  },
+  employmentHeroJobs: {
+    url: "https://employmenthero.com/uk/wp-content/uploads/sites/2/2026/11/the-annual-jobs-report-2026-UK.pdf",
+    title: "Annual Jobs Report 2026, UK",
+    publisher: "Employment Hero",
+  },
 };
 
 /**

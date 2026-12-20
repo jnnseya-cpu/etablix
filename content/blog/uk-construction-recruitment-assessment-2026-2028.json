@@ -1,0 +1,73 @@
+{
+  "written": "2026-12-20",
+  "title": "UK Construction Recruitment Assessment 2026\u20132028",
+  "seoTitle": "UK Construction Recruitment Assessment 2026-2028",
+  "description": "Why reported skills shortages coexist with experienced construction professionals struggling to find work. Evidence to 20 December 2026.",
+  "standfirst": "Employers say they cannot find people. Experienced professionals say they cannot find work. Both are true, because the industry counts five different things and calls them all jobs.",
+  "body": "uk-construction-recruitment-assessment-2026-2028.html",
+  "buyer": "Client, contractor or workforce lead planning recruitment and mobilisation against a 2027-2028 pipeline",
+  "topics": [
+    "construction recruitment",
+    "construction skills shortage",
+    "construction workforce planning",
+    "construction mobilisation",
+    "UK construction market"
+  ],
+  "faq": [
+    {
+      "q": "Is there a construction skills shortage in the UK in 2026?",
+      "a": "Both things reported are true at once, and they are not contradictory. ONS series JP9L puts construction vacancies at 29,000 in Q3 2026 against 51,000 in Q2 2022, a fall of about 43 per cent, and construction showed the largest quarterly vacancy reduction of the eighteen sectors measured in the December release. At the same time 79 per cent of recruiting construction firms told the British Chambers of Commerce they had hiring difficulties. Volume and difficulty are different measures: a smaller number of openings can be harder to fill, because difficulty is about matching a specific competence to a specific place on a specific date. The accurate description is a two-speed market rather than a general shortage of people."
+    },
+    {
+      "q": "Does CITB's 206,000 figure mean there are 206,000 construction jobs available?",
+      "a": "No. CITB's Construction Workforce Outlook 2026-2030 estimates an additional recruitment requirement of 206,000 over five years, an average of 41,200 a year, and that figure includes replacement demand. The same model puts the workforce at 2.606 million in 2025 and 2.682 million in 2030, which is net growth of 75,420. The 130,580 difference between the two is replacement and workforce-flow demand inside a forecast. It is not a measured count of retirements and it is not a list of unfilled positions today. A workforce forecast describes what an industry will need over several years; it is not a vacancy count."
+    },
+    {
+      "q": "Why do experienced construction professionals struggle to get hired when firms report shortages?",
+      "a": "Three mechanisms, all documented. First, recruitment detaches from funded work: tender teams request CVs for a proposed organisation chart before the employer knows whether it has won, so a failed bid or a slipped programme leaves the post withdrawn or unresolved. Second, one underlying position can appear as many separate advertisements across boards and agencies, so the market looks busier than it is, and a candidate cannot see from the advert whether a role is funded, tender-dependent, on hold or a talent pool. Third, narrow filtering: candidates are rejected as too senior for one vacancy and insufficiently specialised for the next, and the ICO's audit of recruitment tools documented fairness and filtering risks in automated screening."
+    },
+    {
+      "q": "What is a ghost job and how common are they in construction?",
+      "a": "A ghost vacancy is an advertisement with no genuine intention to fill the position, which is not the same as a legitimate talent pool that anticipates future work. Employment Hero's UK 2026 report found 35 per cent of surveyed employees suspected encountering a ghost job over the preceding two years, but that measures perception across the whole economy and is not a verified false-vacancy rate in construction. No reliable construction-specific ghost-job rate has been published. The practical fix is disclosure rather than enforcement: every advertised requirement should state its commercial status, employer, location, salary range and decision timeframe, and a speculative role should be marked as one."
+    },
+    {
+      "q": "Which parts of UK construction are hiring in 2027 and 2028?",
+      "a": "The split is between regulated infrastructure and traditional development. CPA autumn forecasts show infrastructure up 2.5 per cent in 2026, 2.9 per cent in 2027 and 3.5 per cent in 2028, while private housing falls 10.0 per cent in 2026 and 3.0 per cent in 2027 before recovering 4.0 per cent in 2028. Ofgem's RIIO-3 period runs to March 2031 and Ofwat's PR24 allowed 104 billion pounds for 2025 to 2030, which frames energy and water investment. Output is not a direct forecast of employment, and individual packages still have to pass regulatory, planning, procurement and release gates before anybody is appointed."
+    },
+    {
+      "q": "How does site establishment affect construction recruitment?",
+      "a": "It decides whether an available person can actually take the job. An available construction manager in the Midlands cannot automatically fill a vacancy at a remote energy or nuclear site: rotation, travel time, family commitments, accommodation and the condition of the temporary site all determine real availability. Temporary compounds, utilities, welfare, accommodation, access control, logistics and transport are not peripheral to delivery, because they govern how readily project and subcontract personnel can be deployed, accommodated and supported. On a dispersed national programme a workforce plan that does not make the site accessible and operable is incomplete."
+    }
+  ],
+  "sources": [
+    "onsJp9l",
+    "onsVacancies",
+    "onsConstructionOutput",
+    "onsDataSources",
+    "onsUnem03",
+    "cpaAutumn",
+    "cpaSectorDetail",
+    "citbOutlook",
+    "fmbSurveyFull",
+    "bccHiring",
+    "kpmgRecJobs",
+    "nistaPipeline",
+    "nistaData",
+    "constructionJobsPlan",
+    "employerSkillsSurvey",
+    "scfMarketIntelligence",
+    "insolvencyStats",
+    "hmrcEmployerRates",
+    "bcisWorkforce",
+    "icoAiRecruitment",
+    "ageingBetterRecruitment",
+    "bsrApprovalData",
+    "naoHs2Reset",
+    "ofgemRiio3",
+    "ofwatPr24",
+    "arcadisTenderPrices",
+    "smallBusinessCommissioner",
+    "skillsEnglandCleanEnergy",
+    "employmentHeroJobs"
+  ]
+}
