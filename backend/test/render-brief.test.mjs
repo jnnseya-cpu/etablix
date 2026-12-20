@@ -16,9 +16,17 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
+import { skipWithoutToolchain } from "./document-toolchain.mjs";
 import { PDFParse } from "pdf-parse";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+/*
+ * render-brief.cjs requires brand.cjs, which requires the global `docx` module
+ * at load. On a machine without it this file cannot even be imported, so the
+ * check has to come first. See document-toolchain.mjs.
+ */
+if (skipWithoutToolchain("the rendered briefs")) process.exit(0);
+
 const R = createRequire(import.meta.url)("../../business/tools/render-brief.cjs");
 
 test("inline parsing keeps bold, italic and code, and drops their markers", () => {

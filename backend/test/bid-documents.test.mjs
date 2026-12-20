@@ -15,6 +15,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PDFParse } from "pdf-parse";
+import { skipWithoutToolchain } from "./document-toolchain.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const BUILDER = path.join(ROOT, "business/bids/build-director-experience.cjs");
@@ -33,6 +34,16 @@ const NOTES = path.join(ROOT, "business/bids/DIRECTOR-EXPERIENCE-NOTES.md");
  * What the suite actually needs is what the document SAYS, which a copy built
  * into a temporary directory answers exactly as well.
  */
+/*
+ * NOTHING TO TEST ON A MACHINE THAT CANNOT BUILD THE DOCUMENT.
+ *
+ * The builder below requires the global `docx` module and renders its PDF
+ * through Playwright. Neither is a project dependency — see
+ * document-toolchain.mjs for why, and for the twenty-four days of stale live
+ * site that this skip exists to prevent happening again.
+ */
+if (skipWithoutToolchain("the issued bid documents")) process.exit(0);
+
 const OUT = mkdtempSync(path.join(os.tmpdir(), "etablix-bid-"));
 const PDF = path.join(OUT, "ETABLIX-Director-Relevant-Experience.pdf");
 

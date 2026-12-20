@@ -194,6 +194,24 @@ if bash backend/test/run-all.sh >"$GATE_LOG" 2>&1; then
   else
     say "REFUSING TO DEPLOY: the suite FAILED on $SHORT. Nothing was built and the live container has not been touched. Failures:"
     grep -E 'FAILED' "$GATE_LOG" | sed 's/^/    /' | tee -a "$LOG"
+    # WHY IT FAILED, NOT ONLY WHICH SUITE DID.
+    #
+    # This printed the failing names and a path, which is enough when you are
+    # sitting at the machine and useless when you are not. The suite is green
+    # on one box and red on another far more often than it is simply broken —
+    # a missing global module, a different Node, an inherited variable — and
+    # the difference is always in the tail of the suite's own log. Reading it
+    # meant a second SSH session and four more commands, on a phone, while a
+    # deploy sat refused.
+    #
+    # So the refusal carries the evidence. The last lines of each failing
+    # suite, inline, where the person who has just been told no is already
+    # looking.
+    grep -E 'FAILED' "$GATE_LOG" | awk '{ print $NF }' | sort -u | while read -r failed_log; do
+      [ -f "$failed_log" ] || continue
+      say "---- last ${ETABLIX_FAIL_LINES:-20} lines of $(basename "$failed_log") ----"
+      tail -n "${ETABLIX_FAIL_LINES:-20}" "$failed_log" | sed 's/^/    /' | tee -a "$LOG"
+    done
     say "full output: $GATE_LOG"
     exit 1
   fi

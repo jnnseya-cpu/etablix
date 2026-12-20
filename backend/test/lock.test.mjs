@@ -56,6 +56,7 @@ console.log("\n=== every test file in this directory is run ===\n");
 // reason, because an unexplained exemption list is where a test goes to hide.
 const NOT_TESTS = {
   "mock-anthropic": "the scripted model the suites run against — a fixture, not a test",
+  "document-toolchain": "asks whether this machine can build a .docx and a .pdf, so bid-documents and render-brief can skip instead of failing a website deploy on a missing Word library",
 };
 {
   const files = fs.readdirSync(here)
