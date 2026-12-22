@@ -148,10 +148,15 @@ ok(dEng.vatMode === "standard", "nothing changed the invoice by itself — a per
 
 // -------------------- 5 · a model the insurance does not answer is refused
 //
-// Asserted against the live routes rather than against the source, because
-// the thing being tested is a refusal: a dropdown that no longer offers Model
-// C proves nothing about what the endpoint accepts, and the endpoint is what
-// a quotation is actually raised through.
+// Asserted against the live routes rather than against the source, because a
+// dropdown proves nothing about what the endpoint accepts, and the endpoint is
+// what an engagement and a quotation are actually raised through.
+//
+// MODEL C OPENED ON 22 DECEMBER 2026, delivery from 4 January 2027, so these
+// now assert that it goes THROUGH. The refusal path itself is not deleted —
+// it is keyed off `offerable` in shared/constants.js and is asserted at source
+// in delivery-models.test.mjs, so closing a model again is one edit there and
+// no edit here.
 console.log("\n--- the model gate\n");
 
 r = await api("/api/clients", { json: {
@@ -159,13 +164,7 @@ r = await api("/api/clients", { json: {
   model: "C", monthlyFee: 30000, vatMode: "standard",
   contactName: "Dare Client", contactEmail: `dare${stamp}@client.test`,
 } }, T);
-ok(r.status === 409, `opening a Model C engagement is refused — ${r.status}`, r.body);
-ok(/not open for appointment/i.test(r.body.error || ""),
-   "and the refusal says so in the words a person needs", r.body.error);
-ok(/insures a consultant/i.test(r.body.error || ""),
-   "with the reason, so nobody has to go and look it up", r.body.error);
-ok(/Model A|Model B/.test(r.body.error || ""),
-   "and what to open it under instead", r.body.error);
+ok(r.status === 201, `opening a Model C engagement succeeds — ${r.status}`, r.body);
 
 r = await api("/api/clients", { json: {
   client: `Integrator Ltd ${stamp}`, project: "Integrated site services", deliverable: "integrator",
@@ -182,9 +181,8 @@ r = await api("/api/docs/generate", { json: {
     lines: [{ description: "Complete site-services scope", qty: 1, rate: 100000 }],
   },
 } }, T);
-ok(r.status === 400, `a fee quotation naming Model C is refused — ${r.status}`, r.body);
-ok(/not open for appointment/i.test(r.body.error || ""),
-   "because a quotation is an offer in writing", r.body.error);
+ok(r.status === 200 || r.status === 201,
+   `a fee quotation naming Model C is raised — ${r.status}`, r.body);
 
 r = await api("/api/docs/generate", { json: {
   template: "quotation",

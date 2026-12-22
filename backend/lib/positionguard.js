@@ -34,10 +34,14 @@
  * 3 · HOLDING THE SUPPLY CHAIN. Under Advisory and Management Integrator the
  *     client holds every supplier contract and pays every supplier. That is
  *     the USP — "you hold every supplier contract; we never hold your money"
- *     — and it is also the insurance position: the professional indemnity
- *     policy in force insures a consultant and does not respond to holding
- *     works contracts. A deliverable that says ETABLIX will contract or pay
- *     the suppliers offers the one thing the company cannot perform.
+ *     — and a deliverable written under either model that says ETABLIX will
+ *     contract or pay the suppliers offers the opposite of what was sold.
+ *
+ *     Under Model C, Prime Service Contractor, the position reverses: ETABLIX
+ *     holds every supplier contract and pays every supplier, with delivery
+ *     commencing 4 January 2027. That is why the allowance is a NAMED SET,
+ *     MODEL_C_RULES below, and not a flag that switches the guard off: the
+ *     model changes who holds the contracts and changes nothing else.
  *
  * HOW IT READS, AND WHY THAT IS HARD. The same words appear legitimately all
  * the time. "The Principal Contractor shall..." is correct in an Employer's
@@ -108,7 +112,7 @@ const RULES = [
     // line. A draft saying "one policy for every subcontractor we appoint"
     // passed this guard clean on 2 December 2026.
     predicate: /\b(?:will|shall|we)\b[^.;]{0,40}\b(?:contract|engage|appoint|employ)\b[^.;]{0,25}\b(?:the\s+)?(?:suppliers?|subcontractors?|supply chain)\b|\b(?:suppliers?|subcontractors?|supply chain)\b[^.;]{0,20}\b(?:we|ETABLIX)\s+(?:contract|engage|appoint|employ)s?\b/i,
-    why: "Under Advisory and Management Integrator the client holds every supplier contract. The policy in force insures a consultant and does not respond to holding works contracts.",
+    why: "Under Advisory and Management Integrator the client holds every supplier contract and this is the opposite of what was sold. Only a Model C deliverable may say ETABLIX contracts the suppliers, and only for the site-services system.",
   },
   // THE OPERATIONAL FORMS, WHICH THE TWO RULES AROUND THEM MISSED.
   //

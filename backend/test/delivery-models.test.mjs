@@ -45,13 +45,28 @@ console.log("\n=== three models, and only two of them are for sale ===\n");
 
 ok(DELIVERY_MODELS.length === 3, "all three are recorded — the one we cannot sell is designed, not deleted",
    DELIVERY_MODELS.map((m) => m.code).join(","));
-ok(OFFERABLE_MODELS.length === 2 && OFFERABLE_MODELS.every((m) => m.code !== "C"),
-   "AT-01 · exactly two are offerable today, and neither is C", OFFERABLE_MODELS.map((m) => m.code).join(","));
+ok(OFFERABLE_MODELS.length === 3,
+   "AT-01 · all three are offerable — the director opened Model C on 22 December 2026 for delivery from 4 January 2027",
+   OFFERABLE_MODELS.map((m) => m.code).join(","));
 
 const prime = deliveryModel("prime");
-ok(prime && prime.offerable === false, "AT-02 and AT-03 · Model C is flagged not offerable, which is what the engagement and document routes refuse on", prime && prime.offerable);
-ok(prime && /insures a consultant/i.test(prime.notOfferableBecause || ""),
-   "and the reason travels with the flag, so no screen has to carry it", prime && prime.notOfferableBecause);
+ok(prime && prime.offerable === true,
+   "AT-02 and AT-03 · Model C is open, which is what the engagement and document routes allow on", prime && prime.offerable);
+ok(prime && prime.commencesFrom === "2027-01-04",
+   "and it carries the date delivery commences, so a document states it rather than somebody remembering it", prime && prime.commencesFrom);
+
+/*
+ * THE GUARD DID NOT GO AWAY, IT MOVED. It used to assert the flag was false.
+ * The flag is now true by a decision somebody took on a date, so the thing
+ * worth protecting is no longer the flag — it is the REASON the flag was ever
+ * false, which is an insurance fact no code can check. Erasing it would leave
+ * a future reader with an open model and no idea what it rests on.
+ */
+ok(prime && /insures a consultant|does not respond to holding works contracts/i.test(prime.condition || ""),
+   "AND THE INSURANCE PRECONDITION IS STILL ON THE RECORD: a consultant's policy does not answer works contracts, and cover that does must be in force before a Model C engagement is signed",
+   prime && prime.condition);
+ok(prime && /Justin Nseya/.test(prime.condition || ""),
+   "with the person it belongs to named on it, because a precondition nobody owns is one nobody checks", prime && prime.condition);
 
 ok(deliveryModelByCode("c") === prime && deliveryModelByCode("A") === deliveryModel("advisory"),
    "the commercial side's A/B/C resolves to the same three records — one set of facts, not two");
@@ -74,8 +89,9 @@ for (const m of Object.values(MODELS)) {
      `Model ${m.id} carries the shared record's facts rather than its own copy`,
      `${m.offerable} / ${m.holdsSupplierContracts}`);
 }
-ok(offerableModels().length === 2 && !offerableModels().some((m) => m.id === "C"),
-   "the commercial side offers A and B only", offerableModels().map((m) => m.id).join(","));
+ok(offerableModels().length === 3 && offerableModels().some((m) => m.id === "C"),
+   "the commercial side offers all three, Model C included, from the director's instruction of 22 December 2026",
+   offerableModels().map((m) => m.id).join(","));
 
 console.log("\n=== the appointment reaches the agent as facts ===\n");
 
@@ -118,8 +134,8 @@ for (const id of ["site-requirements", "village-requirements", "tender-pack",
 
 ok(DELIVERY_MODEL_FIELD.required !== true,
    "the field is not required — a required select would silently default to Advisory");
-ok(DELIVERY_MODEL_FIELD.options.includes("") && !DELIVERY_MODEL_FIELD.options.includes("prime"),
-   "it offers blank and the offerable models only, never Prime",
+ok(DELIVERY_MODEL_FIELD.options.includes("") && DELIVERY_MODEL_FIELD.options.includes("prime"),
+   "it offers blank and the offerable models, Prime now among them",
    DELIVERY_MODEL_FIELD.options.join(","));
 
 console.log("\n=== an agent that carries the field gets the clause, one that does not is untouched ===\n");
@@ -143,7 +159,7 @@ ok(/function deliveryModelBreach/.test(docs) && /deliveryModelBreach\(data\)/.te
 
 const clients = read("backend/routes/clients.js");
 ok(/m\.offerable === false/.test(clients) && /not open for appointment/i.test(clients),
-   "opening an engagement under a model that is not offerable is refused at the route");
+   "THE ROUTE'S REFUSAL PATH SURVIVES the model being opened — it is the mechanism, not the verdict, and a fourth model or a model closed again would need it");
 ok(/appointmentInput/.test(clients),
    "and the model travels from the signed engagement into every run started from it");
 
@@ -154,10 +170,18 @@ for (const page of ["frontend/public/index.html", "frontend/public/what-we-offer
                     "frontend/public/policies/terms.html"]) {
   const html = read(page);
   if (!/Prime Service Contractor/i.test(html)) continue;
-  ok(/not open (for appointment|today)|NOT OPEN FOR APPOINTMENT/i.test(html),
-     `${page} says plainly that the model is not open for appointment`);
-  ok(/insures a consultant/i.test(html),
-     `${page} gives the reason rather than leaving it to be asked about`);
+  ok(/4 January 2027/i.test(html),
+     `${page} states when delivery under the model commences`);
+  /*
+   * AND IT MAKES NO INSURANCE CLAIM EITHER WAY. The page used to publish the
+   * reason the model was shut. Opening it does not license the opposite
+   * sentence: whether cover answering works contracts is in force is a fact
+   * about a policy, not about this repository, and a page that asserted it
+   * would be the confident-document-resting-on-a-missing-fact the standard
+   * names as the worst thing this platform can produce.
+   */
+  ok(!/fully insured|cover is in place|insured for works contracts/i.test(html),
+     `${page} claims no insurance position for the model, in either direction`);
 }
 
 const offer = read("frontend/public/what-we-offer.html");

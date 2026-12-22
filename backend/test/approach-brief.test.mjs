@@ -16,8 +16,12 @@
  *     fortnight, and one did not resolve at Companies House.
  *   INSURANCE — the brief once said none was held, which became false on
  *     26 October 2026 and forbade the most useful fact the company has.
- *   MODEL C — the policy insures a consultant, so offering it promises what
- *     cannot lawfully be delivered.
+ *   MODEL C — shut until 22 December 2026 on an insurance ground, then opened
+ *     by the director for delivery from 4 January 2027. A denial left in a
+ *     brief after the thing is open loses the work; a denial removed before
+ *     the thing is open offers what cannot be delivered. Both directions are
+ *     wrong, which is why the brief states the commencement date and the
+ *     scope limit rather than a yes or a no.
  *   PROPRIETY — a bidder seeking a private answer on scope can be excluded.
  *   SIZE — at two thousand words the provider declined every call made with it.
  */
@@ -164,11 +168,13 @@ console.log("\n=== what may and may not be claimed ===\n");
   ok(!/Do not claim any certification, accreditation or insurance\. None is held\./.test(src),
      "the old blanket denial is gone — it became false on 26 October 2026");
 
-  ok(/Offer Prime Service Contractor/.test(brief) && /policy insures a consultant/i.test(brief),
-     "Model C is forbidden, with the reason");
+  ok(/4 January 2027/.test(brief),
+     "Model C carries its commencement date, so a letter cannot promise delivery before it");
+  ok(/site-services system/i.test(brief) && !/policy insures a consultant/i.test(brief),
+     "with the scope limit rather than the withdrawn insurance ground");
   const company = src.slice(src.indexOf("const COMPANY_BRIEF"), src.indexOf("const COMPANY_BRIEF") + 3000);
-  ok(/must never be offered, quoted or implied to a prospect or client/.test(company),
-     "and the brief feeding every other agent carries the same constraint");
+  ok(/4 January 2027/.test(company) && !/must never be offered, quoted or implied to a prospect or client/.test(company),
+     "and the brief feeding every other agent carries the same commencement date, not the withdrawn prohibition");
 }
 
 console.log("\n=== a live procurement has one proper route ===\n");

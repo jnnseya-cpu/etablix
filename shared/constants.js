@@ -196,18 +196,39 @@ export const DELIVERY_MODELS = [
     directsMobilisation: "etablix",
     managesPackageInterfaces: "etablix",
     /**
-     * NOT OFFERABLE TODAY, and this flag is the control rather than a note
-     * somebody has to remember. The professional indemnity policy in force
-     * insures a consultant — "Consultant — building", "Consultant —
-     * procurement" — and does not respond to holding works contracts. The
-     * model may be described and planned for internally; it must not be
-     * offered, quoted or implied to a prospect or client until cover exists
-     * that answers it.
+     * OPEN FOR APPOINTMENT. Director's instruction, 22 December 2026: ETABLIX
+     * begins delivering under Model C from 4 January 2027.
+     *
+     * THIS FLAG WAS false AND THE REASON IS KEPT RATHER THAN DELETED, because
+     * it is the reason and not an old opinion. The professional indemnity and
+     * public liability policy recorded against this business insures a
+     * CONSULTANT — "Consultant — building", "Consultant — procurement" — and a
+     * consultant's policy does not respond to holding works contracts. Under
+     * Model C the company holds every supplier contract and pays every
+     * supplier, which is contracting and not advising.
+     *
+     * So the flag opening is a COMMERCIAL DECISION resting on an insurance
+     * precondition that code cannot verify and this file does not pretend to.
+     * It is recorded in `condition` below with the person it belongs to. If
+     * cover that answers works contracts is not in force when a Model C
+     * engagement is signed, the exposure is the company's own balance sheet —
+     * on a site-services programme that is six figures of supplier commitment
+     * per project, not a theoretical sum.
+     *
+     * `commencesFrom` is the date delivery begins, which is not the date the
+     * model becomes sellable: a contract has to be signed before it can be
+     * delivered against, so quoting opens now and delivery commences then. It
+     * exists so a document can state the commencement date rather than have
+     * somebody remember it.
      */
-    offerable: false,
-    notOfferableBecause:
-      "The professional indemnity policy in force insures a consultant and does not " +
-      "respond to holding works contracts.",
+    offerable: true,
+    commencesFrom: "2027-01-04",
+    condition:
+      "Opened by the director on 22 December 2026 for delivery from 4 January 2027. " +
+      "The PI/PL policy recorded against the business insures a consultant and does " +
+      "not respond to holding works contracts; cover that answers them must be in " +
+      "force before a Model C engagement is signed. Owner: Justin Nseya.",
+    notOfferableBecause: null,
     summary:
       "We contract with every supplier and deliver the complete site-services scope " +
       "on one contract. Prime for the site-services system only.",

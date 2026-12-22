@@ -345,12 +345,24 @@ for (const [what, actual, expected] of LOCKS) {
 
 console.log("\n=== and the positions that must never quietly become offerable ===\n");
 {
-  ok(ids(OFFERABLE_MODELS) === "advisory,integrator",
-     "ONLY ADVISORY AND INTEGRATOR ARE OFFERABLE — Model C becoming offerable by accident is the single change in this codebase with an uninsured contract on the other side of it",
+  /*
+   * THIS LOCK SAID "ONLY ADVISORY AND INTEGRATOR", and its reason was that
+   * Model C becoming offerable BY ACCIDENT is the single change in this
+   * codebase with an uninsured contract on the other side of it. It was
+   * opened on purpose — director's instruction, 22 December 2026, for
+   * delivery from 4 January 2027 — so the lock is re-pointed rather than
+   * removed. What it now pins is the thing an accident would still destroy:
+   * the recorded reason, and the owner of the precondition behind it.
+   */
+  ok(ids(OFFERABLE_MODELS) === "advisory,integrator,prime",
+     "all three models are offerable, Model C by a dated decision and not by accident",
      ids(OFFERABLE_MODELS));
   const prime = DELIVERY_MODELS.find((m) => m.id === "prime");
-  ok(prime && prime.offerable === false && Boolean(prime.notOfferableBecause),
-     "and Prime carries the reason it is not, so nobody flips the flag without reading it", prime?.notOfferableBecause);
+  ok(prime && prime.offerable === true && /works contracts/i.test(prime.condition || "") && /Justin Nseya/.test(prime.condition || ""),
+     "and Prime still carries why it was ever shut, with its owner, so nobody reaches this flag without reading what it rests on",
+     prime?.condition);
+  ok(prime && prime.commencesFrom === "2027-01-04",
+     "and the commencement date is pinned, so it cannot drift from what the website and the agents say", prime?.commencesFrom);
   ok(prime && prime.name === "Prime Service Contractor",
      'named "Prime Service Contractor" and never "Principal" — one word from a CDM statutory role several clients hold themselves', prime?.name);
 }

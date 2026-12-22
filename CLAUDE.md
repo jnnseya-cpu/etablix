@@ -354,10 +354,30 @@ removed.
 
 - **Never imply CDM Principal Contractor or Principal Designer.** Several
   targets hold both roles themselves. ETABLIX is a supplier line in their plan.
-- **Never offer Prime Service Contractor.** The PI/PL policy insures a
-  consultant ("Consultant — building", "Consultant — procurement") and almost
-  certainly does not respond to holding works contracts. Advisory and
-  Management Integrator only.
+- **Prime Service Contractor is open, and it is prime for the site-services
+  system only.** Director's instruction, 22 December 2026: ETABLIX begins
+  delivering under Model C from **4 January 2027**, and it may be offered,
+  quoted and contracted now so an appointment can commence on that date. Under
+  Model C, and only under it, ETABLIX holds every supplier contract and pays
+  every supplier — so a comment or letter written about a Model C appointment
+  does not carry "you hold every supplier contract", which is the A and B
+  position and is still the default everywhere else.
+
+  **The insurance precondition is recorded, not removed.** The PI/PL policy
+  against this business insures a consultant ("Consultant — building",
+  "Consultant — procurement"), and a consultant's policy does not respond to
+  holding works contracts. That is why this was shut, it is why
+  `shared/constants.js` carries the reason on the model itself in `condition`
+  rather than deleting it, and it is a precondition on the business that no
+  code can verify: **cover that answers works contracts must be in force
+  before a Model C engagement is signed.** If it is not, the exposure is JNN
+  GLOBAL LTD's own balance sheet, and on a site-services programme that is six
+  figures of supplier commitment per project. Owner: Justin Nseya.
+
+  **What it never becomes.** Model C is still not CDM Principal Contractor or
+  Principal Designer, still not self-delivery, still not own labour or own
+  plant, and still never the permanent works. Those duties are taken only by
+  explicit, priced and insured appointment, and nothing may imply otherwise.
 - **No price, ever.** "Fixed scope, fixed fee" is the limit.
 - **Never say a main contractor does the work badly.** The argument is always
   that the scope falls due at bid stage, when nobody has time.

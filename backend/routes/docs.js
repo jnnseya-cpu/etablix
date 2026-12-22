@@ -484,14 +484,14 @@ export const TEMPLATES = [
       // THE LIST IS THE CONTROL, NOT A NOTE SOMEBODY HAS TO REMEMBER.
       //
       // A fee quotation is an offer in writing, and this dropdown used to
-      // carry all three models — so Prime Service Contractor could be
-      // quoted to a client from a screen, by anybody, in one click. The
-      // professional indemnity policy in force insures a consultant and
-      // does not respond to holding works contracts, so that quotation
-      // would have been an offer the company cannot stand behind. The
-      // options now come from the offerable list in shared/constants.js:
-      // when cover exists that answers Model C, the flag changes there and
-      // this dropdown follows.
+      // carry a hard-coded list of all three models — so a model that was
+      // shut could be quoted to a client from a screen, by anybody, in one
+      // click. The options now come from the offerable list in
+      // shared/constants.js, so a model that is shut disappears from here
+      // the moment the flag moves, and a model that opens reappears. Model
+      // C opened on 22 December 2026 with delivery from 4 January 2027 and
+      // is in this dropdown again because the flag says so, not because
+      // anybody edited this line.
       F("model", "Delivery model", "select", { options: OFFERABLE_MODELS.map(deliveryModelLabel) }),
       LINES("Scope & fees (deliverable · qty · fee)"),
       F("assumptions", "Assumptions & exclusions", "textarea"),
@@ -694,19 +694,20 @@ function capabilityBreach(data, templateId) {
 /**
  * A DELIVERY MODEL THE COMPANY CANNOT STAND BEHIND, REFUSED AT THE ROUTE.
  *
- * The dropdown no longer offers Model C, and a dropdown is not a control: the
- * endpoint accepts whatever is posted to it, and a fee quotation is an offer
- * in writing. The professional indemnity policy in force insures a consultant
- * and does not respond to holding works contracts, so a quotation naming
- * Prime Service Contractor offers something the company cannot perform.
+ * A dropdown is not a control: the endpoint accepts whatever is posted to it,
+ * and a fee quotation is an offer in writing. So whatever the dropdown shows,
+ * a quotation naming a model whose `offerable` flag is false offers something
+ * the company has decided it will not perform, and it is refused here.
  *
  * Refused here, with the reason on the screen, rather than warned about: the
  * day that matters is the day somebody is quoting under pressure, and that is
  * exactly the day a warning gets clicked through.
  *
- * It is keyed off the model record, not off the words, so when cover exists
- * that answers Model C the flag changes in shared/constants.js and this stops
- * refusing it.
+ * It is keyed off the model record, not off the words. All three models are
+ * offerable as at 22 December 2026, so this refuses nothing today — and that
+ * is the point: it is the seam that makes closing a model one edit in
+ * shared/constants.js rather than an edit here, in the dropdown above, and on
+ * every page that names it.
  *
  * It reads the delivery-model FIELD only, not every paragraph on the document.
  * That is deliberate: the field is the declaration, and a sentence elsewhere
