@@ -1753,7 +1753,7 @@ export function renderDocument(doc, part = null, opts = {}) {
 </div>
 <div class="page">
   <div class="head">
-    <div class="wordmark">ETABLIX<small>INTEGRATED SITE SERVICES · PART OF GROUPE NSEYA</small></div>
+    <div class="wordmark">ETABLIX<small>INTEGRATED SITE SERVICES · A GROUPE NSEYA BRAND</small></div>
     <div class="docid"><b>${esc(doc.number)}${esc(partLabel)}</b><span>${esc(doc.templateName)}${dateStr ? "<br>" + dateStr : ""}<br>${sample ? "Sample copy" : "Issued by " + esc(doc.issuedBy)}</span></div>
   </div>
   <h2 class="doctitle">${esc(partTitle || headingFor(doc))}${partTitle ? "" : headingSuffix(doc)}</h2>

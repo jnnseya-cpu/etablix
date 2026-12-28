@@ -154,7 +154,7 @@ const FOOTER = `
       </div>
     </div>
     <div class="footer-bottom">
-      <span>© 2026 ETABLIX — Integrated Site Services, a <a href="https://www.nseyagroup.com" target="_blank" rel="noopener" style="color:var(--amber);">Groupe Nseya&nbsp;&#8599;</a> brand.<br>
+      <span>© 2026–2027 ETABLIX — Integrated Site Services, a <a href="https://www.nseyagroup.com" target="_blank" rel="noopener" style="color:var(--amber);">Groupe Nseya&nbsp;&#8599;</a> brand.<br>
       <span style="font-size:0.78rem;opacity:0.8;">ETABLIX and Groupe Nseya are trading names of JNN GLOBAL LTD · Registered in England &amp; Wales · Company No. 15405437 · Registered office: Groupe Nseya House, Kingstanding, Birmingham B44 8DJ, United Kingdom</span></span>
       <span>One site. One village. One accountable system.</span>
     </div>
@@ -468,7 +468,7 @@ function renderFeed(built) {
   <atom:link href="${abs(`${BLOG_BASE}/feed.xml`)}" rel="self" type="application/rss+xml"/>
   <description>Field notes from a working construction site-services business: what we build, what it refuses to do, and what we got wrong.</description>
   <language>en-gb</language>
-  <copyright>© 2026 ETABLIX, a trading name of JNN GLOBAL LTD</copyright>
+  <copyright>© 2026–2027 ETABLIX, a trading name of JNN GLOBAL LTD</copyright>
   <lastBuildDate>${rfc822(POSTS[0].updated)}</lastBuildDate>
 ${POSTS.map((p) => {
   const b = built.get(p.slug);

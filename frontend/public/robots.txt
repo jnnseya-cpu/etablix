@@ -5,6 +5,20 @@ Allow: /
 Disallow: /internal/
 Disallow: /api/
 
+# TWO POLICY PDFs ARE UNSIGNED DRAFTS AND NOTHING LINKS TO THEM.
+#
+# Each carries unfilled governance fields — date of issue, financial year,
+# the approving director — and each says so on its own first page: "a draft
+# evidences nothing". Nothing on the site links to either any more, but an
+# unlinked file at a public URL is still a file a search engine can surface
+# to a buyer who then reads a blank policy as the company's real one.
+#
+# Disallowed rather than deleted: the documents are wanted, they are simply
+# not finished. These two lines come out the day a signed version replaces
+# them, and the page links return with it.
+Disallow: /docs/ETABLIX-Modern-Slavery-Statement.pdf
+Disallow: /docs/ETABLIX-Carbon-Reduction-Plan.pdf
+
 # AI crawlers are named and allowed on purpose.
 #
 # Two different jobs hide behind one word. A TRAINING crawler takes the text

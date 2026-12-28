@@ -174,6 +174,36 @@ console.log("\n=== the correct form is still on the site, not merely un-forbidde
   const footer = path.join(ROOT, "frontend/public/index.html");
   ok(/Groupe Nseya are trading names of JNN GLOBAL LTD/.test(text(footer)),
      "and the footer still resolves the brand to the registered company");
+
+  /*
+   * THE COPYRIGHT YEAR, WHICH ROTS SILENTLY AND TELLS A READER THE SITE IS
+   * ABANDONED.
+   *
+   * It read "© 2026" on twenty surfaces on 28 December 2026 — four days from
+   * being visibly stale on every page of the site, with nothing in the build
+   * that would have noticed. A procurement officer who opens a supplier's
+   * website in February and reads last year's copyright draws a conclusion
+   * about the whole business, and it is not a conclusion about typography.
+   *
+   * Nineteen of those surfaces are hand-maintained HTML and one is generated
+   * by build-blog.mjs, so there is no single place a date could be stamped
+   * without a rewrite nobody needs. The cheap answer is to make the rot fail
+   * the build instead: the footer must reach the current year, and on
+   * 1 January it starts failing until somebody updates it. That is the whole
+   * mechanism — a number nothing compares against the clock is a number that
+   * goes wrong and does not know it.
+   *
+   * The year comes from the system clock deliberately. Pinning it would make
+   * this assertion a copy of the thing it is checking.
+   */
+  const thisYear = new Date().getFullYear();
+  const stale = site.filter((f) => {
+    const m = reads(f).match(/©\s*(\d{4})(?:\s*[–-]\s*(\d{4}))?/);
+    return m && Number(m[2] || m[1]) < thisYear;
+  });
+  ok(stale.length === 0,
+     `every copyright line reaches ${thisYear} — a footer a year behind is the cheapest possible signal that nobody is home`,
+     stale.map((f) => path.relative(ROOT, f)).join(", ") || "none");
 }
 
 console.log("\n=== and the strapline takes the reader to the group, on every page that carries it ===\n");
@@ -247,9 +277,34 @@ console.log("\n=== the outbound signature block carries the legal entity, not th
      blocks);
   // readable() strips the comments, including the one above the signature
   // block that quotes the old banner in order to explain why it changed.
-  const commsCode = readable(path.join(ROOT, "backend/lib/comms.js"));
-  ok(!/PART OF GROUPE NSEYA/i.test(commsCode),
-     'AND THE BANNER NO LONGER SAYS "PART OF GROUPE NSEYA" — that is the endorsement form, asserting a parent entity above a single registered company, and it was live in every email for two days after the website was corrected');
+  /*
+   * EVERY SURFACE THAT STAMPS A LETTERHEAD, NOT JUST THE EMAIL ONE.
+   *
+   * This read comms.js alone, and comms.js is not the only file that prints a
+   * wordmark. backend/routes/docs.js builds the letterhead on every document
+   * the platform generates — quotations, scopes, notices, the specimen a
+   * prospect downloads — and it carried "PART OF GROUPE NSEYA" from before
+   * the correction until 28 December 2026, passing this suite every day,
+   * because the assertion named one file instead of asking the question of
+   * all of them.
+   *
+   * That is the same shape as the failure the correction was about: the
+   * banner was fixed on the website while the email kept it. Fixing the email
+   * while the document generator kept it is the third verse. So the check is
+   * now over every file that renders a wordmark, and a fourth one added
+   * tomorrow is covered without anybody remembering to add it here.
+   */
+  const stamping = [
+    ...walk(path.join(ROOT, "backend/lib")),
+    ...walk(path.join(ROOT, "backend/routes")),
+  ].filter((f) => /\.(js|mjs|cjs)$/.test(f) && /wordmark|INTEGRATED SITE SERVICES/i.test(text(f)));
+  ok(stamping.length >= 2,
+     `${stamping.length} modules render a letterhead — the check covers all of them rather than one by name`,
+     stamping.map((f) => path.relative(ROOT, f)).join(", "));
+  const endorsing = stamping.filter((f) => /PART OF GROUPE NSEYA/i.test(readable(f)));
+  ok(endorsing.length === 0,
+     'AND NONE SAYS "PART OF GROUPE NSEYA" — that is the endorsement form, asserting a parent entity above a single registered company, and it was live in every email for two days after the website was corrected',
+     endorsing.map((f) => path.relative(ROOT, f)).join(", ") || "none");
   ok(/Groupe Nseya House/.test(comms),
      "the registered office keeps the building name, which is a postal address and not a claim about structure");
 }
