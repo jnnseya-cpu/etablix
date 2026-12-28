@@ -65,12 +65,21 @@ const RULES = [
     allowed: /exempt|no employer|not carry|supplier|subcontractor|you hold|required|require|gate|certificate beats|checklist|attach|maintain insurance|evidence it on request/i },
   { what: "ISO certification", find: /\bISO\s?9001|\bISO\s?14001|\bISO\s?45001/i,
     allowed: /no ISO|holds no|does not hold|not certified|when a (specific )?(bid|requirement)|supplier|subcontractor|required|checklist|attach/i },
-  // CONSTRUCTIONLINE GOLD IS HELD FROM 27 NOVEMBER 2026, AND IT CARRIES SSIP.
+  // CONSTRUCTIONLINE GOLD IS HELD FROM 14 DECEMBER 2026, AND IT CARRIES SSIP.
+  // This comment said "27 November 2026" for a month. It was written on the
+  // day of the verbal report, the report turned out to be premature, the
+  // ASSERTIONS were corrected on 11 December and the comment explaining them
+  // was not — so the file carried its own wrong date while enforcing the
+  // right rule. A comment nothing checks is a comment that rots.
+  //
   // This rule used to permit only a denial, which was right until the day it
   // was not: the card then understated the business and a buyer screening on
-  // SSIP excluded it on its own say-so. "Constructionline Gold" is the one
-  // positive form allowed, because it is the product actually held — a page
-  // claiming CHAS, SafeContractor or a bare "SSIP registered" still fails.
+  // SSIP excluded it on its own say-so. Two positive forms are allowed,
+  // because both are the product actually held: "Constructionline Gold", and
+  // an SSIP certificate NAMED WITH ITS SCHEME — "SSIP certificate from Once
+  // For All Health & Safety". A bare "SSIP registered", "CHAS" or
+  // "SafeContractor" still fails, because the first is unverifiable and the
+  // other two are schemes this company is not on.
   // PAS 91 WAS WITHDRAWN IN APRIL 2023, and Constructionline's own Gold page
   // still markets Gold as going "above and beyond PAS 91 requirements". So the
   // words are in front of whoever writes the next capability statement, and
@@ -82,7 +91,7 @@ const RULES = [
     // A SENTENCE MUST BE TRUE READ ALONE. This check runs per sentence, so a
     // qualification in the sentence before does not carry. "When issued it will"
     // and "not held yet" are the forms that survive being quoted on their own.
-    allowed: /Constructionline Gold|in assessment|not held|not yet|when issued|will carry|not claiming it until|no SSIP|holds no|does not hold|not registered|supplier|subcontractor|required|require|checklist|attach|RIDDOR/i },
+    allowed: /Constructionline Gold|SSIP certificate from Once For All|in assessment|not held|not yet|when issued|will carry|not claiming it until|no SSIP|holds no|does not hold|not registered|supplier|subcontractor|required|require|checklist|attach|RIDDOR/i },
 ];
 
 for (const file of pages) {

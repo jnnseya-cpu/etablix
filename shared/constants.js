@@ -47,6 +47,14 @@ export const COMPANY = {
  * brief or outbound document does. When the certificate is issued this moves
  * to "held" with its date, in one edit, and everything downstream follows.
  *
+ * THAT EDIT WAS MADE ON 28 DECEMBER 2026. Both certificates were issued on
+ * 14 December 2026, reported by the director on 28 December. The fortnight in
+ * between is the mirror of the first error and the more expensive direction
+ * of it: a stale denial does not embarrass anybody, it simply loses the gate
+ * before the bid is read, and draftPrequal was answering "not held" on forms
+ * for fourteen days. Both failures came from the same cause — a status that
+ * lived in prose instead of in a record — and this is the record working.
+ *
  * A certificate NUMBER is still never written into this file, a page or a
  * brief. It is a declaration, it belongs with the business, and nothing here
  * needs it in order to be true.
@@ -56,22 +64,24 @@ export const ACCREDITATIONS = [
     id: "constructionline-gold",
     name: "Constructionline Gold",
     carries: "the Common Assessment Standard, developed with Build UK",
-    status: "in_assessment",
-    since: null,
-    // As reported by the director on 11 December 2026: the assessment is at
-    // its end and the certificate is expected the following week. Recorded as
-    // an expectation, which is what it is, and it claims nothing.
-    expected: "2026-12-18",
-    note: "Assessment reported near completion on 11 December 2026. Not claimable until issued.",
+    status: "held",
+    since: "2026-12-14",
+    expected: null,
+    // THE ASSESSMENT LEVEL IS NOT RECORDED AND IS NOT CLAIMED. The Common
+    // Assessment Standard has a desktop and a site-based level, and which one
+    // this membership carries is a fact to read off the certificate rather
+    // than infer from the word "Gold". Nothing may state one until it has
+    // been read off and recorded here.
+    note: "Issued 14 December 2026, reported 28 December. Certificate reference not yet recorded; nothing may quote one until it is.",
   },
   {
     id: "ssip",
     name: "SSIP certificate from Once For All Health & Safety",
     carries: "the health and safety pass/fail on most utility and local authority gates",
-    status: "in_assessment",
-    since: null,
-    expected: "2026-12-18",
-    note: "Included within the Constructionline Gold assessment above; issued with it.",
+    status: "held",
+    since: "2026-12-14",
+    expected: null,
+    note: "Included within the Constructionline Gold assessment above; issued with it on 14 December 2026. Certificate reference not yet recorded.",
   },
   {
     id: "pi-pl",

@@ -389,11 +389,11 @@ removed.
 - **No AI or agent language** anywhere a customer reads. Do not raise it; never
   deny it; answer it properly if asked.
 - **Only accreditations genuinely held.** **Constructionline Gold and SSIP are
-  IN ASSESSMENT AND NOT HELD** — reported on 11 December 2026 as near the end
-  of assessment, certificate expected shortly. Nothing may state or imply that
-  either is held, and neither may be entered on a questionnaire: a
-  prequalification answer is a declaration. The true answer, which may be said
-  plainly, is that the assessment is at its final stage.
+  HELD, from 14 December 2026** — issued that day, reported by the director on
+  28 December. Both may now be stated and both may be entered on a
+  questionnaire. **The certificate references are still not recorded**, and
+  until they are nothing may quote one; "reference supplied on request" is the
+  form. Owner: Justin Nseya.
 
   **The status lives in ONE place**, `ACCREDITATIONS` in `shared/constants.js`,
   and `accreditations.test.mjs` fails the build if any page, brief or document
@@ -402,7 +402,18 @@ removed.
   to be unfinished, and for a fortnight the public card said "the company
   holds" under the heading "Accreditations — stated honestly". Correcting it
   meant finding all six, and nothing would have failed if one had been missed.
-  When the certificate is issued, one edit moves the status to `held`.
+
+  **It has now been wrong in the other direction too, and that cost more.**
+  The certificates were issued on 14 December and reported on 28 December, so
+  for a fortnight every surface denied something held and `draftPrequal`
+  answered "not held" on forms. A stale denial does not embarrass anybody; it
+  loses the gate before the bid is read. Worse, `accreditations.test.mjs` and
+  `practitioner.test.mjs` had pinned the literal words of the denial, so the
+  correction broke the build — a guard holding the company to a fact that had
+  stopped being true. Both now derive what they expect from the record, in
+  both directions, and were proved to invert by flipping the status and
+  watching the right surfaces fail. **Moving an accreditation either way is
+  one edit in `shared/constants.js` and nothing else.**
 
   Gold carries the **Common Assessment Standard** —
   developed with Build UK, and the standard that superseded PAS 91 — and an
@@ -413,25 +424,26 @@ removed.
   a withdrawn standard tells a buyer the writer has not checked. **The CAS
   assessment level is not claimed anywhere** — the standard has a desktop and a
   site-based level, and which one this membership carries is a fact to read off
-  the certificate, not to infer from a tier name. PI and PL are £5,000,000 each, in force from
-  26 October 2026, and are the ONLY accreditation currently held. **There is still no ISO 9001, 14001 or
+  the certificate, not to infer from a tier name — and it has not been read
+  off, so no level is recorded and none may be stated. PI and PL are
+  £5,000,000 each, in force from 26 October 2026. **There is still no ISO 9001, 14001 or
   45001 certification**, and Gold is never offered as an equivalent: it
   *assesses* quality and environmental arrangements and certifies to no ISO
   standard, which is the one overclaim a procurement officer can disprove in a
   single question. **No agent may state a membership or certificate number or
   an expiry date** — the references sit with the business, a questionnaire
   answer is a declaration, and an invented reference is a false one.
-  `public-claims.test.mjs` allows "Constructionline Gold" as the only positive
-  form, so a page claiming CHAS, SafeContractor or a bare "SSIP registered"
-  still fails the build.
+  `public-claims.test.mjs` allows two positive forms — "Constructionline Gold"
+  and an SSIP certificate **named with its scheme**, "SSIP certificate from
+  Once For All Health & Safety" — so a page claiming CHAS, SafeContractor or a
+  bare "SSIP registered" still fails the build.
 
-  **This line denied SSIP until 27 November 2026 and it was correct until the
-  day it was not.** The denial sat in `COMPANY_BRIEF`, so all thirty-eight
-  agents — `draftPrequal` among them — were instructed to answer "no SSIP" on
-  a form. A stale denial of something now held is not the safe direction of
-  error: it loses the gate before the bid is read. The certificate references
-  are still outstanding, and until they are recorded nothing may quote one.
-  Owner: Justin Nseya. By: 1 December 2026.
+  **The certificate references are still outstanding.** Until they are
+  recorded in the business's own files nothing may quote one, on a form or
+  anywhere else, and no expiry date may be stated either. Owner: Justin Nseya.
+  This was first raised with a date of 1 December 2026 and is now the last
+  open item on the accreditation, so it is restated rather than carried
+  quietly: **by 9 January 2027.**
 
 ### The entity
 

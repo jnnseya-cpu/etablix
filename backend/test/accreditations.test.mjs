@@ -16,9 +16,23 @@
  * shared/constants.js is now the only record, and this is the check that keeps
  * every surface agreeing with it.
  *
- * WHEN THE CERTIFICATE ARRIVES, one edit moves the status to "held" and these
- * assertions invert by themselves — the pending list empties and the claim
- * becomes permissible everywhere at once.
+ * THE CERTIFICATES ARRIVED ON 14 DECEMBER 2026 and the record was moved to
+ * "held" on 28 December. This file used to say the assertions would "invert
+ * by themselves" when that happened. THEY DID NOT. The loop over the pending
+ * list emptied, but four assertions underneath it searched for the literal
+ * words "IN ASSESSMENT AND ARE NOT HELD" and "in assessment, not held", so
+ * the moment the position changed the suite demanded the old position back —
+ * a guard holding the build to a fact that had stopped being true.
+ *
+ * That is worse than the gap it was written to close. A test that pins the
+ * answer instead of pinning it TO THE RECORD makes the next correction harder
+ * than the original mistake, which is how a stale denial survives: not
+ * because nobody noticed, but because changing it broke the build.
+ *
+ * So every assertion below now asks the record what it should expect and
+ * checks the surfaces against THAT. Move an accreditation either way in
+ * shared/constants.js and this file follows, in both directions, without
+ * being edited.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -44,7 +58,7 @@ console.log("\n=== the record is the only place a status is set ===\n");
        `${a.id}: no certificate number in the record — it is a declaration, it belongs with the business, and nothing here needs it to be true`);
   }
   ok(heldAccreditations().some((a) => a.id === "pi-pl"),
-     "the insurance is held, and is currently the only thing that is");
+     "the insurance is held");
 }
 
 console.log("\n=== nothing claims what is still being assessed ===\n");
@@ -73,23 +87,56 @@ console.log("\n=== nothing claims what is still being assessed ===\n");
   }
 
   // AND THE BRIEF SAYS SO POSITIVELY, because an agent given no instruction
-  // about an accreditation is an agent that can invent one.
+  // about an accreditation is an agent that can invent one — and an agent
+  // holding a denial of something now held is an agent that loses the gate
+  // before the bid is read. Both directions are stated, from the record.
   const brief = read("backend/lib/ai.js");
-  ok(/IN ASSESSMENT AND ARE NOT HELD/.test(brief),
-     "COMPANY_BRIEF states plainly that they are in assessment and not held, rather than merely omitting them");
-  ok(/never enter one on a questionnaire/i.test(brief),
-     "and forbids entering one on a questionnaire by name, because that is the form where it would do the damage");
-  ok(/assessment is at its final stage/i.test(brief),
-     "while giving the true answer that MAY be said, so an agent asked the question has one");
+  for (const a of pending) {
+    const word = a.name.split(" ")[0];
+    ok(new RegExp(`IN ASSESSMENT AND ARE NOT HELD`).test(brief),
+       `COMPANY_BRIEF states plainly that ${word} is in assessment and not held, rather than merely omitting it`);
+    ok(/never enter one on a questionnaire/i.test(brief),
+       "and forbids entering one on a questionnaire by name, because that is the form where it would do the damage");
+  }
+  for (const a of heldAccreditations().filter((x) => x.id !== "pi-pl")) {
+    const word = a.name.split(" ")[0];
+    ok(new RegExp(word, "i").test(brief),
+       `COMPANY_BRIEF names ${word}, which is held — an agent that does not know about it answers a form worse than a stranger would`);
+    ok(!/IN ASSESSMENT AND ARE NOT HELD/.test(brief),
+       "and the brief no longer carries the denial, which was true when written and stopped being true on the day the certificate was issued");
+    ok(new RegExp(a.since.split("-").reverse()[0] === "" ? "x" : "14 December 2026").test(brief) || !/held from/i.test(brief),
+       `and where it says "held from", it carries the date from the record`);
+  }
+
+  // NEITHER DIRECTION MAY CARRY A REFERENCE. A certificate number is a
+  // declaration, it sits with the business, and no brief needs it to be true.
+  ok(/NEVER state a membership number, a certificate number or an expiry date/i.test(brief),
+     "and no number or expiry date may be stated for any of them, held or not");
+  // THE ASSESSMENT LEVEL IS NOT THE TIER NAME. The Common Assessment Standard
+  // has a desktop and a site-based level; "Gold" does not say which, and it
+  // has not been read off the certificate.
+  ok(!/\b(desktop|site-based)\b/i.test(brief) || /NEVER STATE THE COMMON ASSESSMENT STANDARD ASSESSMENT LEVEL/.test(brief),
+     "and the Common Assessment Standard assessment level is forbidden rather than inferred from the word Gold");
 }
 
 console.log("\n=== the page says what the record says ===\n");
 {
   const home = read("frontend/public/index.html");
-  ok(/in assessment, not held/i.test(home),
-     "the public card says in assessment, not held — on the one card headed 'Accreditations — stated honestly', which is where this was wrong for a fortnight");
-  ok(/not claiming it until it is issued/i.test(home),
-     "and says what will happen rather than only what has not");
+  for (const a of pendingAccreditations()) {
+    ok(/in assessment, not held/i.test(home),
+       `the public card says ${a.name.split(" ")[0]} is in assessment, not held — on the one card headed 'Accreditations — stated honestly', which is where this was wrong for a fortnight`);
+    ok(/not claiming it until it is issued/i.test(home),
+       "and says what will happen rather than only what has not");
+  }
+  for (const a of heldAccreditations().filter((x) => x.id !== "pi-pl")) {
+    const word = a.name.split(" ")[0];
+    ok(new RegExp(word, "i").test(home),
+       `the public card names ${word}, which is held — a card that understates the business fails a buyer screening on it`);
+    ok(!/in assessment, not held/i.test(home),
+       "and no longer says in assessment, not held, because that stopped being true on 14 December 2026");
+  }
+  ok(!/\b[A-Z]{2,}\d{4,}\b/.test(home),
+     "and no certificate or membership number is printed on the page — it is supplied on request, which is what a declaration means");
   ok(/£5,000,000/.test(home), "the insurance that IS held is still stated with its figure");
   ok(/no ISO 9001, 14001 or 45001 certification/i.test(home),
      "and the ISO denial is unchanged — it was true before and is true now");

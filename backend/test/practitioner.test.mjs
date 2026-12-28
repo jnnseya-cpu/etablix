@@ -25,6 +25,7 @@
  * be softened first.
  */
 import { AGENT_BRIEFS } from "../lib/ai.js";
+import { heldAccreditations, pendingAccreditations } from "../../shared/constants.js";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -298,7 +299,12 @@ const src = readFileSync(path.join(root, "backend/lib/ai.js"), "utf8");
 
 console.log("\n=== what may be claimed reaches all thirty-eight, not one drafter ===\n");
 //
-// CONSTRUCTIONLINE GOLD WAS ISSUED ON 27 NOVEMBER 2026 AND IT CARRIES SSIP.
+// CONSTRUCTIONLINE GOLD WAS ISSUED ON 14 DECEMBER 2026 AND IT CARRIES SSIP.
+//
+// This heading said 27 November for a month. That was the date of a verbal
+// report, the report was premature, the assertions below were corrected on
+// 11 December and this comment was not — so the file stated a wrong date
+// while enforcing the right rule. Fixed on 28 December, with the real one.
 //
 // Until then the only accreditation statement anywhere in ai.js was a line in
 // the draftApproach brief saying none was held. "SSIP" appeared ONCE in the
@@ -314,17 +320,35 @@ console.log("\n=== what may be claimed reaches all thirty-eight, not one drafter
   // approach-brief.test reads the drafter briefs.
   const start = src.indexOf("const COMPANY_BRIEF");
   const brief = src.slice(start, src.indexOf("`;", start));
-  // CORRECTED 11 DECEMBER. These three asserted that Gold was HELD, written on
-  // 27 November from a verbal report. The assessment was not finished, so for
-  // a fortnight the test proved the brief carried a claim the company could
-  // not make — a test can be as wrong as the thing it guards, and this one was
-  // wrong in the most expensive direction.
-  ok(/IN ASSESSMENT AND ARE NOT HELD/.test(brief),
-     "COMPANY_BRIEF states that Constructionline Gold and SSIP are in assessment and NOT held, so all thirty-eight inherit the true position at once");
-  ok(/never enter one on a questionnaire/i.test(brief),
-     "and forbids entering either on a questionnaire by name — a prequalification answer is a declaration, and that is the form where it would do the damage");
-  ok(/assessment is at its final stage/i.test(brief),
-     "while giving the true answer that MAY be said, because an agent told only what it cannot say will invent what it can");
+  /*
+   * THESE THREE HAVE NOW BEEN WRONG IN BOTH DIRECTIONS, AND THAT IS THE POINT.
+   *
+   * Written on 27 November from a verbal report, they asserted Gold was HELD.
+   * The assessment was not finished, so for a fortnight the test PROVED the
+   * brief carried a claim the company could not make. Corrected on
+   * 11 December to assert the denial instead — and the certificates were
+   * issued three days later, so for a fortnight the test proved the brief
+   * carried a denial of something held, and the correction could not be made
+   * without the build going red.
+   *
+   * A test that pins the ANSWER is wrong half the time by construction. These
+   * now ask shared/constants.js what the position is and check the brief
+   * against that, so the next change is one edit to the record and neither
+   * this file nor accreditations.test.mjs has to be touched.
+   */
+  const claimable = heldAccreditations().filter((a) => a.id !== "pi-pl");
+  for (const a of pendingAccreditations()) {
+    ok(/IN ASSESSMENT AND ARE NOT HELD/.test(brief),
+       `COMPANY_BRIEF states that ${a.name.split(" ")[0]} is in assessment and NOT held, so all thirty-eight inherit the true position at once`);
+    ok(/never enter one on a questionnaire/i.test(brief),
+       "and forbids entering it on a questionnaire by name — a prequalification answer is a declaration, and that is the form where it would do the damage");
+  }
+  for (const a of claimable) {
+    ok(new RegExp(a.name.split(" ")[0], "i").test(brief),
+       `COMPANY_BRIEF names ${a.name.split(" ")[0]}, which is held — an agent that does not know about an accreditation answers the form worse than a stranger would`);
+  }
+  ok(claimable.length === 0 || !/IN ASSESSMENT AND ARE NOT HELD/.test(brief),
+     "and once something is held the brief no longer denies it: a stale denial does not embarrass anybody, it loses the gate before the bid is read");
   ok(/Never claim PAS 91 itself/.test(brief) && /withdrawn in April 2023/.test(brief),
      "PAS 91 is forbidden by name with its withdrawal date — Constructionline's own Gold page markets against PAS 91, so the words are in front of whoever writes next");
   ok(!/desktop-assessment|desktop-audit/i.test(brief),
