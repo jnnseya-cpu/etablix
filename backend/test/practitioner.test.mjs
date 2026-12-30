@@ -373,5 +373,86 @@ console.log("\n=== what may be claimed reaches all thirty-eight, not one drafter
      "and the sentence 'no SSIP registration' is gone from ai.js entirely — a stale denial of something now held loses the gate before the bid is read");
 }
 
+console.log("\n=== temporary works is named by its standard, and claimed by nobody ===\n");
+//
+// TWO DIFFERENT RULES, DELIBERATELY IN TWO DIFFERENT PLACES.
+//
+// THE POSITION reaches all thirty-eight through COMPANY_BRIEF, because any
+// agent at all can write "our Temporary Works Co-ordinator" into a draft and
+// that sentence on a prequalification questionnaire is a false declaration —
+// the same failure as claiming an accreditation before it was issued, in a
+// new subject. No Designated Individual and no TWC is appointed in ETABLIX.
+//
+// THE TECHNICAL REQUIREMENT reaches only the briefs that write or audit one.
+// COMPANY_BRIEF is near 1,500 words and the recorded failure is a provider
+// declining every call at two thousand; a design-check-category table sent to
+// an agent drafting a payment notice spends that headroom on nothing.
+//
+// THE LIST IS NAMED HERE WITH ITS REASON, which is the only thing that stops
+// the STANDARD failure repeating: a rule everybody agrees with, appended on a
+// path only some agents take, then absent from the next agent somebody adds,
+// because the next agent is written by copying another one.
+{
+  const SPECIFIES_TEMPORARY_WORKS = {
+    "site-requirements": "writes the site management requirements package — compound platform, hardstandings, hoarding",
+    "village-requirements": "specifies accommodation, including foundations to stacked and multi-storey modular",
+    "tender-pack": "issues the tender documents a supplier prices and is bound by",
+    procurement: "compares bids, and an excluded temporary works design is how one bid is cheaper",
+    "mobilisation-review": "reviews readiness to mobilise, and the register is a mobilisation gate",
+    design: "the interface register — designer, checker, co-ordinator and permit are four interfaces",
+    temporaryworks: "the ET-TW engine's own report",
+  };
+
+  for (const [id, why] of Object.entries(SPECIFIES_TEMPORARY_WORKS)) {
+    const brief = AGENT_BRIEFS[id]?.system || "";
+    ok(/BS 5975-1:2024/.test(brief),
+       `${id} cites BS 5975-1:2024 by number — ${why}`);
+    ok(/check category|design check category/i.test(brief),
+       `${id} requires a design check category rather than "a competent person"`);
+  }
+
+  // AND IT IS NOT EVERYWHERE, which is the half that is easy to lose. If this
+  // starts passing for all thirty-eight somebody has moved the block into
+  // COMPANY_BRIEF, and the size failure above is waiting.
+  const citing = Object.values(AGENT_BRIEFS).filter((b) => /BS 5975-1:2024/.test(b.system || ""));
+  ok(citing.length === Object.keys(SPECIFIES_TEMPORARY_WORKS).length,
+     `exactly the ${Object.keys(SPECIFIES_TEMPORARY_WORKS).length} named briefs carry the requirement, not all ${Object.keys(AGENT_BRIEFS).length} — adding one means naming it above with its reason`,
+     citing.length);
+
+  // THE SUPPLIER ENQUIRY SCOPE IS NOT IN AGENT_BRIEFS and is the document a
+  // subcontractor actually prices against, so it is checked at source.
+  const scope = src.slice(src.indexOf("export async function draftScope"));
+  ok(/\$\{TEMPORARY_WORKS\}/.test(scope.slice(0, 4000)),
+     "draftScope carries it too — the scope of works is what a supplier prices, and a temporary works item missing from it is a variation");
+
+  // THE POSITION, ON ALL THIRTY-EIGHT.
+  for (const [id, b] of Object.entries(AGENT_BRIEFS)) {
+    ok(/NO DESIGNATED INDIVIDUAL AND NO TEMPORARY WORKS CO-ORDINATOR IS APPOINTED/.test(b.system || ""),
+       `${id} is told no DI and no TWC is appointed, so it cannot declare one on a form`);
+  }
+  // SLICED TO ITS TERMINATOR, NOT TO THE NEXT CONST. This read from
+  // COMPANY_BRIEF to "const TEMPORARY_WORKS", which is DEFINED ABOVE IT — so
+  // the slice was empty, the two content assertions failed and the size
+  // assertion PASSED on "1 words". A length check that passes on an empty
+  // string is the most comfortable kind of broken test there is.
+  const ci = src.indexOf("const COMPANY_BRIEF");
+  const company = src.slice(ci, src.indexOf("${STANDARD}", ci));
+  ok(company.length > 4000,
+     "the brief was actually found before anything below measures it — a size check that passes on an empty slice proves nothing",
+     company.length);
+  ok(/BS 5975 management roles, not CDM 2015 statutory duty-holders/.test(company),
+     "and the brief separates the BS 5975 roles from the CDM 2015 duty-holders, because conflating them is how a supplier line reads as a statutory appointment");
+  ok(/does not design, check or erect temporary works/.test(company),
+     "and states what ETABLIX does not do with temporary works, not merely what it may not say");
+
+  // THE BRIEF STILL FITS. 1,338 words was the size before this; the recorded
+  // failure is a provider declining every call made with a two-thousand-word
+  // brief. This is the number that makes the split above worth keeping.
+  const words = company.split(/\s+/).length;
+  ok(words < 1750,
+     `COMPANY_BRIEF is ${words} words — under the 1,750 line, with the recorded provider failure at two thousand`,
+     words);
+}
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

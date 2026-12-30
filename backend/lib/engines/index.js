@@ -173,6 +173,12 @@ export const ENGINES = [
   {
     id: "temporaryworks", agent: "Temporary Works Coordinator", engine: "risk", depth: 3,
     purpose: "The temporary works register: checker independence, check category against risk category, a permit to load issued before the load, and a named coordinator.",
+    // THE STANDARD, BY NUMBER. The engine checked the four things BS 5975
+    // exists to control and never once named it, so a report could describe a
+    // category 3 design checked in-house without citing the document that
+    // says it may not be. The design check categories, the co-ordinator role
+    // and the permit regime are all its.
+    standard: "BS 5975-1:2024, which defines the design check categories 0 to 3, the Temporary Works Co-ordinator role and the permit regime",
     shape: { designs: "[{id,designer,checker,riskCategory,checkCategory,loaded,loadedAt}]", permits: "[{designId,issuedAt}]", coordinator: "name" },
     fields: [RECORDS_FIELD],
     boundary: "ETABLIX does not design or check temporary works. This reads a register maintained by the appointed designers and checkers and reports what it does not evidence.",
