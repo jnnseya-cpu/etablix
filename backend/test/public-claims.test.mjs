@@ -194,5 +194,84 @@ console.log("\n=== the data controller is the company, never a trading name ===\
      carrying);
 }
 
+console.log("\n=== every document served from the public tree is accounted for ===\n");
+/*
+ * THREE OF THE FOUR DOCUMENTS IN frontend/public/docs/ WERE WRONG, AND
+ * NOTHING ANYWHERE NOTICED.
+ *
+ * The Modern Slavery Statement was LINKED TWICE from its own policy page
+ * under "Download the full statement (PDF)" while every governance field in
+ * it was an unfilled bracket and its own first page said "a draft evidences
+ * nothing" — from a page claiming board approval. The Carbon Reduction Plan
+ * was an empty template at a public URL. The Capability Statement, offered to
+ * a reader "preparing a framework submission", said "Part of the Groupe Nseya
+ * structure" one slide before the slide sending them to Companies House.
+ *
+ * None of them had a build source that anything checked, and a PDF does not
+ * fail a test by being out of date. So the file is the record: every document
+ * in the public docs folder is named here with its status, and
+ *
+ *   - a document with no entry fails, so dropping a PDF in is a decision;
+ *   - "served" must be linked from a page, and must NOT be disallowed;
+ *   - "withheld" must be linked from nothing, and MUST be disallowed in
+ *     robots.txt, because an unlinked file at a public URL is still a file a
+ *     search engine can hand a buyer.
+ */
+{
+  const DOCS = {
+    "ETABLIX-UK-Construction-Recruitment-Assessment-2026-2028.pdf": {
+      status: "served",
+      source: "content/blog/uk-construction-recruitment-assessment-2026-2028.*, published 20 December 2026",
+    },
+    "ETABLIX-Capability-Statement.pdf": {
+      status: "withheld",
+      source: "NO BUILD SOURCE IN THIS REPOSITORY. Unlinked 30 December 2026: page 9 asserts a parent entity and it predates Constructionline Gold. Relink when rebuilt.",
+    },
+    "ETABLIX-Modern-Slavery-Statement.pdf": {
+      status: "withheld",
+      source: "business/policies/build-modern-slavery.cjs — unsigned draft, every governance field unfilled. Relink when signed.",
+    },
+    "ETABLIX-Carbon-Reduction-Plan.pdf": {
+      status: "withheld",
+      source: "business/policies/build-carbon-reduction-plan.cjs — unsigned template, no emissions figures. Relink when signed.",
+    },
+  };
+
+  const dir = path.join(ROOT, "frontend/public/docs");
+  const onDisk = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => !f.startsWith(".")) : [];
+  const robots = fs.readFileSync(path.join(ROOT, "frontend/public/robots.txt"), "utf8");
+  // ROBOTS.TXT NAMES EVERY WITHHELD DOCUMENT, in order to disallow it, and
+  // `pages` includes .txt — so the first version of this check read a
+  // Disallow line as a link and reported all three withheld documents as
+  // still linked. The sitemap has the same shape. A link is an href on a
+  // page a reader reads, not a path appearing in a file.
+  const sitePages = pages
+    .filter((f) => !/robots\.txt$|sitemap\.xml$|llms\.txt$/.test(f))
+    .map((f) => fs.readFileSync(f, "utf8"))
+    .join("\n");
+
+  const unaccounted = onDisk.filter((f) => !(f in DOCS));
+  ok(unaccounted.length === 0,
+     "every file in frontend/public/docs/ is named below with its status and where it is built from — a document nobody decided about is how all three of the bad ones got there",
+     unaccounted);
+
+  const missing = Object.keys(DOCS).filter((f) => !onDisk.includes(f));
+  ok(missing.length === 0, "and every one named below is actually there, so the list does not describe a folder that has moved on", missing);
+
+  for (const [file, d] of Object.entries(DOCS)) {
+    if (!onDisk.includes(file)) continue;
+    const linked = sitePages.includes(`/docs/${file}`);
+    const disallowed = new RegExp(`^Disallow: /docs/${file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "m").test(robots);
+    if (d.status === "served") {
+      ok(linked, `${file} is served and a page links it — a document nothing links is a document nobody reads`);
+      ok(!disallowed, `${file} is served and is not disallowed in robots.txt`);
+    } else {
+      ok(!linked, `${file} is withheld and NO page links it — ${d.source}`);
+      ok(disallowed,
+         `${file} is withheld and robots.txt disallows it, because unlinked is not unreachable and a buyer who finds it reads it as current`);
+    }
+  }
+}
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

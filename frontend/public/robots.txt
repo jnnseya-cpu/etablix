@@ -19,6 +19,23 @@ Disallow: /api/
 Disallow: /docs/ETABLIX-Modern-Slavery-Statement.pdf
 Disallow: /docs/ETABLIX-Carbon-Reduction-Plan.pdf
 
+# THE CAPABILITY STATEMENT IS OUT OF DATE AND UNLINKED FROM 30 DECEMBER 2026.
+#
+# Page 9 of it asserts a parent entity above JNN GLOBAL LTD — the form
+# removed from all 22 public pages that same day — one slide before the slide
+# inviting the reader to check Companies House, where there is no such entity
+# to find. The exact wording is quoted in the commit, not here: this file is
+# published, and brand-naming.test.mjs is right to refuse the phrase on
+# anything a reader can fetch, including a comment explaining it. It also predates
+# 14 December, so it says nothing about Constructionline Gold on the very
+# slide a buyer screens on.
+#
+# There is no build source for it in this repository, so it cannot be
+# regenerated here. Until it is rebuilt, the contact page asks the reader to
+# request it rather than serving a stale one. This line comes out with the
+# new version.
+Disallow: /docs/ETABLIX-Capability-Statement.pdf
+
 # AI crawlers are named and allowed on purpose.
 #
 # Two different jobs hide behind one word. A TRAINING crawler takes the text
