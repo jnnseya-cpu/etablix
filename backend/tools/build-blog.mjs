@@ -95,7 +95,7 @@ const minutes = (n) => Math.max(1, Math.round(n / 220));
 // ------------------------------------------------------------------ chrome
 
 const HEADER = `
-<div class="topline"><b>ETABLIX</b> · INTEGRATED SITE SERVICES · PART OF <b>GROUPE NSEYA</b></div>
+<div class="topline"><b>ETABLIX</b> · INTEGRATED SITE SERVICES · A <b>GROUPE NSEYA</b> BRAND</div>
 <header class="site-header">
   <div class="container nav-wrap">
     <a class="logo" href="/"><img class="logo-mark" src="/img/logo-mark-reverse.svg" alt="ETABLIX"><span class="logo-text">ETABLIX<small>Integrated Site Services</small></span></a>

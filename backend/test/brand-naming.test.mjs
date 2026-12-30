@@ -43,6 +43,12 @@ const EXPLAINS_THE_ERROR = {
   "brand/README.md": "records what was supplied and why neither file is approved",
   "brand/STRAPLINE-CORRECTION.md": "the brief to the designer; it must quote the line it is correcting",
   "CLAUDE.md": "states the rule by naming the forms it forbids",
+  // These three QUOTE the banner in order to correct it. Two tell a reader
+  // that the header they copied from us was wrong; one tells a supplier the
+  // same. A letter that corrects a form has to be able to print it.
+  "business/supply-chain/nafei-supplier-reply.md": "quotes the header a supplier copied back to us",
+  "business/bids/nged-engagement-day-declined-reply.md": "quotes our own banner while correcting it",
+  "business/bids/nged-jessica-dyer-reply.md": "quotes our own banner while correcting it",
 };
 
 const walk = (dir, out = []) => {
@@ -118,6 +124,26 @@ const readable = (f) => {
     .replace(/^[ \t]*\/\/.*$/gm, " ");      // whole-line line comments
 };
 
+/*
+ * WHAT A READER SEES, WHICH IS NOT WHAT THE FILE CONTAINS.
+ *
+ * readable() strips CODE COMMENTS. It does not strip HTML tags, and the three
+ * offender checks below are about phrases a reader reads off a page. The
+ * banner on every public page is marked up as `PART OF <b>GROUPE NSEYA</b>`,
+ * so a pattern matched against the raw file never sees the phrase, a grep for
+ * it returns nothing, and the page plainly says it. That is how the form
+ * survived on all twenty-two pages through every run of this suite, and how
+ * two manual sweeps missed it.
+ *
+ * The first version of the "part of" check added on 30 December had the same
+ * bug and a comment asserting it did not. It passed, and the mutation that
+ * should have broken it did nothing.
+ */
+const prose = (f) => readable(f)
+  .replace(/<[^>]*>/g, " ")
+  .replace(/&nbsp;|&#\d+;|&[a-z]+;/gi, " ")
+  .replace(/\s+/g, " ");
+
 console.log(`\n=== the endorsement form appears nowhere that a reader sees ===\n`);
 ok(files.length > 50, `${files.length} published pages and outbound documents read`, files.length);
 
@@ -125,7 +151,7 @@ ok(files.length > 50, `${files.length} published pages and outbound documents re
   // "a <anything Nseya> company" — the structure, in any word order or spelling.
   const PARENT = /a\s+(?:the\s+)?(?:Groupe|Group)?\s*Nseya\s*(?:Groupe|Group)?[^.<\n]{0,40}?\bcompany\b/i;
   const offenders = files
-    .filter((f) => PARENT.test(readable(f)))
+    .filter((f) => PARENT.test(prose(f)))
     .map(rel)
     .filter((f) => !(f in EXPLAINS_THE_ERROR));
   ok(offenders.length === 0,
@@ -133,10 +159,43 @@ ok(files.length > 50, `${files.length} published pages and outbound documents re
      offenders);
 }
 {
+  /*
+   * "PART OF GROUPE NSEYA" — THE ENDORSEMENT FORM ITSELF, WHICH NOTHING HERE
+   * HAD EVER LOOKED FOR ON A PUBLISHED PAGE.
+   *
+   * This suite checked two shapes: "a … company", and the reversed word
+   * order. Neither matches "part of Groupe Nseya", so the phrase this file
+   * was written about was the one phrase it did not test. The comment at the
+   * top of this suite says the form "was taken off 45 published pages". It
+   * was not taken off the website at all: on 30 December 2026 the banner at
+   * the top of ALL TWENTY-TWO public pages still read "ETABLIX · INTEGRATED
+   * SITE SERVICES · PART OF GROUPE NSEYA", and had done since before the
+   * correction, through every run of this suite.
+   *
+   * IT ALSO HID FROM A GREP, which is why a manual sweep missed it twice.
+   * The markup is `PART OF <b>GROUPE NSEYA</b>`, so the literal string never
+   * appears on one line and `grep "PART OF GROUPE NSEYA"` returns nothing on
+   * a file that plainly says it. This check therefore runs over prose(), the
+   * tag-stripped view, and not over the raw file.
+   *
+   * "Part of" is the assertion, not the word "company". It sends a
+   * procurement officer to Companies House looking for an entity above JNN
+   * GLOBAL LTD, and there is none.
+   */
+  const PART_OF = /\bpart of\s+(?:the\s+)?(?:Groupe|Group)?\s*Nseya\s*(?:Groupe|Group)?\b/i;
+  const offenders = files
+    .filter((f) => PART_OF.test(prose(f)))
+    .map(rel)
+    .filter((f) => !(f in EXPLAINS_THE_ERROR));
+  ok(offenders.length === 0,
+     'NO PAGE OR DOCUMENT SAYS "part of Groupe Nseya" — ETABLIX is a brand of one registered company, not a subsidiary of a group, and "part of" asserts the parent that "a … company" asserts in different words',
+     offenders);
+}
+{
   // The reversed order, which is how a fourth and fifth name appeared.
   const REVERSED = /Nseya\s+Groupe?\b/i;
   const offenders = files
-    .filter((f) => REVERSED.test(readable(f)))
+    .filter((f) => REVERSED.test(prose(f)))
     .map(rel)
     .filter((f) => !(f in EXPLAINS_THE_ERROR));
   ok(offenders.length === 0,
@@ -146,7 +205,13 @@ ok(files.length > 50, `${files.length} published pages and outbound documents re
 
 console.log("\n=== the files that quote the error are named, with the reason ===\n");
 {
-  const quoting = files.filter((f) => /Nseya\s+Groupe?\b|a\s+Nseya[^.<\n]{0,40}company/i.test(readable(f))).map(rel);
+  // EVERY FORBIDDEN FORM, not the two this block was written with. The
+  // "part of" form was added on 30 December and the three letters excused for
+  // quoting it immediately read as stale here, because this regex still knew
+  // about two shapes while the suite forbade three. A list that polices
+  // itself has to police the whole rule.
+  const FORBIDDEN = /Nseya\s+Groupe?\b|a\s+Nseya[^.<\n]{0,40}company|\bpart of\s+(?:the\s+)?(?:Groupe|Group)?\s*Nseya\s*(?:Groupe|Group)?\b/i;
+  const quoting = files.filter((f) => FORBIDDEN.test(prose(f))).map(rel);
   const unnamed = quoting.filter((f) => !(f in EXPLAINS_THE_ERROR));
   ok(unnamed.length === 0, "nothing quotes a forbidden form without being on the list", unnamed);
   for (const [f, why] of Object.entries(EXPLAINS_THE_ERROR)) {
