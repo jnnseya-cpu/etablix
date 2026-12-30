@@ -10,10 +10,29 @@ list so the two files cannot disagree.
 | `build-health-safety.cjs` | Health and Safety Policy and Arrangements | 9 |
 | `build-environmental.cjs` | Environmental Policy | 7 |
 | `build-quality.cjs` | Quality Management Arrangements | 5 |
+| `build-temporary-works.cjs` | Temporary Works Procedure to BS 5975-1:2024, carrying the Designated Individual appointment | 9 |
 
 ```
 for f in business/policies/build-*.cjs; do node "$f"; done
 ```
+
+`build-temporary-works.cjs` is also the APPOINTMENT, not only the procedure.
+BS 5975 asks an organisation for a temporary works procedure and a Designated
+Individual who maintains it, and for a company with one director those are not
+two documents: section 3.1 makes the appointment and the signature at section
+12 is what makes it true. Until it is signed and dated no Designated
+Individual is appointed and no temporary works procedure is in force, which
+section 11.1 says in those words — so the document cannot be quoted on a
+questionnaire while it is unsigned. Appendix A is the per-project pro-forma
+for a Temporary Works Co-ordinator, which recurs where the DI appointment does
+not.
+
+**It is not in `frontend/public/docs/`, and that is deliberate.** On
+28 December two unsigned drafts were found sitting at public URLs with every
+governance field unfilled, one of them linked from its own policy page under
+"Download the full statement (PDF)" while the page above it claimed board
+approval. A policy document reaches the public tree when it is signed, and not
+before.
 
 Every one of them ends with a section headed **what is not yet in place**.
 That is the section to leave in. Each item is the correct answer for a company
