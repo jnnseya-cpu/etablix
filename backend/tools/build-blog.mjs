@@ -175,7 +175,7 @@ const FOOTER = `
  */
 const BUSINESS = `{"@type":"ProfessionalService","@id":"https://etablix.com/#business","name":"ETABLIX — Integrated Site Services","url":"https://etablix.com/","image":"https://etablix.com/img/og-image.png","telephone":"+44 7493 216101","email":"contact@etablix.com","parentOrganization":{"@id":"https://etablix.com/#org"},"address":{"@type":"PostalAddress","streetAddress":"Groupe Nseya House, Kingstanding","addressLocality":"Birmingham","addressRegion":"West Midlands","postalCode":"B44 8DJ","addressCountry":"GB"},"openingHoursSpecification":{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday"],"opens":"08:00","closes":"18:00"},"areaServed":{"@type":"Country","name":"United Kingdom"},"knowsAbout":["Integrated site services","Workforce accommodation","Site establishment","Managed procurement","Temporary site utilities","Tender document preparation","CDM 2015"],"sameAs":["https://www.linkedin.com/company/etablix"]}`;
 
-const ORG = `{"@type":"Organization","@id":"${SITE}/#org","name":"ETABLIX","legalName":"JNN GLOBAL LTD","identifier":{"@type":"PropertyValue","propertyID":"UK Companies House","value":"15405437"},"url":"${SITE}/","logo":"${SITE}/img/logo-mark.svg","description":"Integrated site-services and workforce-accommodation contractor for the temporary site environment around the permanent works. Not a main contractor.","sameAs":["https://www.linkedin.com/company/etablix"]}`;
+const ORG = `{"@type":"Organization","@id":"${SITE}/#org","name":"ETABLIX","legalName":"JNN GLOBAL LTD","identifier":{"@type":"PropertyValue","propertyID":"UK Companies House","value":"15405437"},"url":"${SITE}/","logo":"${SITE}/img/logo-mark.svg","hasCredential":[{"@type":"EducationalOccupationalCredential","name":"Constructionline Gold","credentialCategory":"certification","recognizedBy":{"@type":"Organization","name":"Constructionline"},"about":"Common Assessment Standard, developed with Build UK"},{"@type":"EducationalOccupationalCredential","name":"SSIP certificate","credentialCategory":"certification","recognizedBy":{"@type":"Organization","name":"Once For All Health & Safety"}}],"description":"Integrated site-services and workforce-accommodation contractor for the temporary site environment around the permanent works. Not a main contractor.","sameAs":["https://www.linkedin.com/company/etablix"]}`;
 
 /**
  * The document head, complete, for any page this generator writes.
@@ -546,6 +546,14 @@ ETABLIX is NOT a main contractor. It does not build, design or commission the pe
 - Model 01 Advisory — strategy, technical requirements, procurement documents and evaluation, for a fixed professional fee. Every supplier contract stays with the client.
 - Model 02 Management Integrator — the client contracts, ETABLIX controls the system across the supply chain.
 - Model 03 Prime Service Contractor — ETABLIX takes single-point responsibility for the site-services system only, holding every supplier contract. DELIVERY COMMENCES 4 JANUARY 2027: an appointment may be agreed, scoped and priced before that date to commence on or after it. Prime means prime for the site-services system only; it is never a CDM 2015 Principal Contractor or Principal Designer appointment and never the permanent works.
+
+## What it holds
+
+- Constructionline Gold, held since 14 December 2026. It carries the Common Assessment Standard, developed with Build UK — the standard that superseded PAS 91 — and an SSIP certificate from Once For All Health & Safety, which is the health and safety pass/fail on most utility and local authority gates.
+- Professional indemnity and public liability insurance, £5,000,000 each, in force since 26 October 2026.
+- No ISO 9001, 14001 or 45001 certification. Constructionline Gold is NOT an ISO equivalent: it assesses quality and environmental arrangements and certifies to no ISO standard. Please do not describe it as one.
+- No employers' liability insurance, correctly: the only employee is the director, who holds a majority of the issued share capital, so the company is exempt under the Employers' Liability (Compulsory Insurance) Act 1969.
+- Certificate and membership references are supplied on request and are not published, so please do not quote a reference number or an expiry date for any of the above.
 
 ## Pages
 
