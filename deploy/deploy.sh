@@ -30,6 +30,49 @@ GRACE=${ETABLIX_STOP_GRACE:-30}
 
 say() { echo "[$(date -Is)] $*" | tee -a "$LOG"; }
 
+# ---- 0a. ONE DEPLOY AT A TIME, WHOEVER STARTED IT --------------------------
+#
+# THE GATE HAS BEEN RACING ITSELF SINCE THE CRON ENTRY WAS REPAIRED.
+#
+# cron runs `flock -n /run/etablix-deploy.lock autodeploy.sh`, so cron cannot
+# overlap cron. Nothing stopped a person running this script directly at the
+# same time, and from 31 December both happened every five minutes.
+#
+# Two runs of this script do `git reset --hard` on the same checkout and both
+# bind PORT 3391 and MOCK_PORT 4191. The second to arrive cannot bind, and
+# whichever finishes first tears down the other's server and mock. From inside
+# a run that looks exactly like what was investigated for four days: the
+# shared server dying mid-suite, then the shared mock dying mid-suite, landing
+# on a different suite each time depending on where the collision fell.
+#
+# A SECOND LOCK FILE, DELIBERATELY, not the one cron holds. If this took the
+# same lock, the cron wrapper would already be holding it and every scheduled
+# deploy would refuse itself. This one serialises the WORK; that one serialises
+# the SCHEDULE, and they nest.
+#
+# Refusing is `exit 0`, not an error. A deploy that does not run because an
+# identical one is already running has not failed, and a cron job that emails
+# a failure every five minutes is a cron job somebody turns off.
+# NOT `exec flock`, WHICH SWALLOWS ITS OWN REFUSAL. exec replaces this shell,
+# so a line after it never runs and a blocked second deploy exits silently
+# with status 1 — indistinguishable from a deploy that genuinely failed. The
+# first version of this guard did exactly that and was caught by running two
+# copies at once rather than by reading it.
+#
+# -E 75 makes "the lock was held" its own exit code, so it cannot be confused
+# with any refusal deploy.sh itself returns.
+EXCL=${ETABLIX_EXCLUSIVE_LOCK:-/run/etablix-deploy-exclusive.lock}
+if [ -z "${ETABLIX_DEPLOY_HOLDS_LOCK:-}" ] && command -v flock >/dev/null 2>&1; then
+  export ETABLIX_DEPLOY_HOLDS_LOCK=1
+  flock -n -E 75 "$EXCL" "$0" "$@"
+  rc=$?
+  if [ "$rc" -eq 75 ]; then
+    echo "[$(date -Is)] another deploy is already running (holds $EXCL) — nothing to do." | tee -a "$LOG"
+    exit 0
+  fi
+  exit "$rc"
+fi
+
 # ---- 0. the pause switch and the session secret ----------------------------
 PAUSE=${ETABLIX_PAUSE_FILE:-/var/lib/etablix/pause-deploy}
 if [ -f "$PAUSE" ]; then

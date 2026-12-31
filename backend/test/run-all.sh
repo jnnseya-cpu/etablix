@@ -65,6 +65,31 @@ for t in clientflow.test delivery-models.test public-claims.test comment-form.te
   else echo "FAILED  → $LOGS/$t.log"; fail=1; fi
 done
 
+# THE PORTS MUST BE FREE BEFORE ANYTHING BINDS THEM.
+#
+# Two runs of this suite on one machine fight over 3391 and 4191, and the
+# symptom is not a bind error — it is the FIRST run's server and mock dying
+# part-way through, because the second run's cleanup kills them. That is what
+# four days of "the shared server died" and "the mock died" turned out to be
+# on the deploy host, once a repaired cron entry started a scheduled deploy
+# alongside a manual one.
+#
+# deploy.sh now holds an exclusive lock so two deploys cannot overlap. This
+# check is the second line, for the case nobody locks: a person running the
+# suite by hand while a deploy is in flight. Saying so costs one second and
+# saves reading a log that describes a consequence rather than a cause.
+for port_in_use in $PORT $MOCK_PORT; do
+  if (command -v ss >/dev/null 2>&1 && ss -ltn 2>/dev/null | grep -q ":$port_in_use ") ||
+     (command -v lsof >/dev/null 2>&1 && lsof -ti tcp:"$port_in_use" >/dev/null 2>&1); then
+    echo "REFUSING TO RUN: port $port_in_use is already in use."
+    echo "  Another run of this suite, or a deploy, is in flight on this machine."
+    echo "  Two runs share these ports and the older one's server and mock get torn"
+    echo "  down part-way through, which reads as an unrelated suite failing."
+    command -v ss >/dev/null 2>&1 && ss -ltnp 2>/dev/null | grep ":$port_in_use " | sed 's/^/  /'
+    exit 1
+  fi
+done
+
 MOCK_PORT=$MOCK_PORT MOCK_DELAY=${MOCK_DELAY:-200} MOCK_LOG="$LOGS/mock-log.json" node backend/test/mock-anthropic.mjs > "$LOGS/mock.log" 2>&1 &
 MOCK=$!
 echo '[]' > "$DATA/signals-sources.json"
