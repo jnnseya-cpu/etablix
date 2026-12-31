@@ -212,6 +212,24 @@ if bash backend/test/run-all.sh >"$GATE_LOG" 2>&1; then
       say "---- last ${ETABLIX_FAIL_LINES:-20} lines of $(basename "$failed_log") ----"
       tail -n "${ETABLIX_FAIL_LINES:-20}" "$failed_log" | sed 's/^/    /' | tee -a "$LOG"
     done
+    # AND WHEN NOTHING MATCHED "FAILED", WHICH IS THE CASE THIS BLOCK MISSED.
+    #
+    # Every line above keys off `grep FAILED`. run-all.sh can exit non-zero
+    # WITHOUT printing that word — its "the server did not come up" guard does
+    # exactly that, and so does any abort before the suite loop starts. The
+    # refusal then printed "Failures:" followed by nothing at all, and the
+    # per-log tail loop ran zero times.
+    #
+    # That happened on 31 December and cost another round trip: a refusal
+    # whose stated reason was an empty list, from the block whose own comment
+    # says it carries the evidence. The evidence was in the gate log the whole
+    # time, four lines further down, behind a path nobody could reach from a
+    # phone.
+    if ! grep -qE 'FAILED' "$GATE_LOG"; then
+      say "NO SUITE REPORTED A FAILURE, so the run aborted before or between suites."
+      say "---- last 30 lines of the gate log, which is where the reason is ----"
+      tail -30 "$GATE_LOG" | sed 's/^/    /' | tee -a "$LOG"
+    fi
     say "full output: $GATE_LOG"
     exit 1
   fi
