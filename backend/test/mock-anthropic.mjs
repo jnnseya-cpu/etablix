@@ -403,5 +403,46 @@ const server = http.createServer((req, res) => {
  */
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
+  /*
+   * ONE BAD REQUEST MUST NOT KILL A SERVER TWENTY-FOUR SUITES DEPEND ON.
+   *
+   * This process is started once by run-all.sh and has to survive the whole
+   * run: 22 e2e suites, then parity, then truncation, and only THEN the two
+   * that still point at it — rerun.e2e and run-resume.e2e. It had no error
+   * handling of any kind, and Node 22 exits the process on an unhandled
+   * rejection. So a single malformed request late in a run took the mock
+   * down, and the two suites at the end failed with "the mock model is not
+   * answering — start it first", which is written for a developer who forgot
+   * to start it. It had been started. It had died.
+   *
+   * On 31 December that refused the deploy on the host while passing here,
+   * because the host is slower and the run is longer. Four earlier refusals
+   * on other suites were investigated as suite failures.
+   *
+   * A test double that dies silently is worse than one that answers wrongly,
+   * because the wrong answer is at least attributed to the right process. So
+   * these handlers LOG LOUDLY and keep serving: the log line is the evidence,
+   * and run-all.sh prints this file when it finds the mock gone.
+   */
+  process.on("uncaughtException", (err) => {
+    console.error(`MOCK STAYED UP THROUGH AN UNCAUGHT EXCEPTION — ${new Date().toISOString()}`);
+    console.error(err && err.stack ? err.stack : String(err));
+  });
+  process.on("unhandledRejection", (err) => {
+    console.error(`MOCK STAYED UP THROUGH AN UNHANDLED REJECTION — ${new Date().toISOString()}`);
+    console.error(err && err.stack ? err.stack : String(err));
+  });
+  // A client that hangs up mid-stream surfaces here, and is routine rather
+  // than a fault: the suites abort requests deliberately.
+  server.on("clientError", (err, socket) => {
+    if (socket && socket.writable) socket.end("HTTP/1.1 400 Bad Request\r\n\r\n");
+  });
+  server.on("error", (err) => {
+    console.error(`MOCK SERVER ERROR on port ${PORT}: ${err && err.message}`);
+    if (err && err.code === "EADDRINUSE") {
+      console.error(`port ${PORT} is already taken — another run, or another project on this host`);
+      process.exit(1);   // this one IS fatal, and says so
+    }
+  });
   server.listen(PORT, () => console.log(`mock anthropic (SSE) on ${PORT}` + (FAIL ? ` — failing every call: ${FAIL}` : "")));
 }

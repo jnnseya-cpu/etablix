@@ -176,8 +176,41 @@ else
 fi
 [ "${KEEP:-0}" = "1" ] || rm -rf "$TRDATA"
 
+# THE SHARED MOCK HAS TO SURVIVE THE WHOLE RUN, AND NOTHING CHECKED THAT.
+#
+# rerun.e2e and run-resume.e2e are the only two phases that still point at the
+# mock started at the top; parity and truncation start their own. So those two
+# run last, against a process that by then has served 22 suites — and when it
+# had gone they failed with "the mock model is not answering, start it first",
+# a message written for somebody who forgot to start it. It had been started.
+#
+# Same defect as the shared server, in a second process, found the same way
+# and four days later. So the mock is checked too, by name, before the two
+# phases that need it — and its log is printed, because the reason it died is
+# in there and nothing was reading it.
+mock_alive() {
+  if kill -0 "$MOCK" 2>/dev/null; then return 0; fi
+  echo "MOCK DIED — not this suite's fault"
+  echo "  the shared mock model on port $MOCK_PORT exited earlier in this run, so this"
+  echo "  phase cannot reach it. Its own message says to start the mock; it WAS started."
+  echo "  ---- last 25 lines of mock.log ----"
+  tail -25 "$LOGS/mock.log" 2>/dev/null | sed 's/^/  /'
+  # A STARTUP LINE IS NOT EVIDENCE OF A DEATH. The mock logs one line when it
+  # binds, so the log is never empty and "is it empty" answers nothing. What
+  # matters is whether it recorded a fault before it went.
+  if ! grep -qiE "exception|rejection|error|throw" "$LOGS/mock.log" 2>/dev/null; then
+    echo "  NO FAULT WAS LOGGED — the mock did not throw, it was killed from outside."
+    echo "  It now survives its own exceptions and logs them loudly, so a silent exit"
+    echo "  means a signal: another process, a cleanup, or the OOM killer."
+  fi
+  echo "  ---- full mock log: $LOGS/mock.log ----"
+  fail=1
+  return 1
+}
+
 echo "=== re-run ==="
 printf '  %-28s ' "rerun.e2e"
+if ! mock_alive; then echo; else
 RUDATA=$(mktemp -d)
 if ETABLIX_DATA_DIR=$RUDATA PORT=$((PORT + 8)) ANTHROPIC_BASE_URL=http://127.0.0.1:$MOCK_PORT \
    ANTHROPIC_API_KEY=mock-key node backend/test/rerun.e2e.mjs > "$LOGS/rerun.log" 2>&1; then
@@ -185,10 +218,12 @@ if ETABLIX_DATA_DIR=$RUDATA PORT=$((PORT + 8)) ANTHROPIC_BASE_URL=http://127.0.0
 else
   echo "FAILED  → $LOGS/rerun.log"; fail=1
 fi
-[ "${KEEP:-0}" = "1" ] || rm -rf "$RUDATA"
+  [ "${KEEP:-0}" = "1" ] || rm -rf "$RUDATA"
+fi
 
 echo "=== interruption ==="
 printf '  %-28s ' "run-resume.e2e"
+if ! mock_alive; then echo; else
 RRDATA=$(mktemp -d)
 if ETABLIX_DATA_DIR=$RRDATA PORT=$((PORT + 6)) ANTHROPIC_BASE_URL=http://127.0.0.1:$MOCK_PORT \
    ANTHROPIC_API_KEY=mock-key node backend/test/run-resume.e2e.mjs > "$LOGS/run-resume.log" 2>&1; then
@@ -196,7 +231,8 @@ if ETABLIX_DATA_DIR=$RRDATA PORT=$((PORT + 6)) ANTHROPIC_BASE_URL=http://127.0.0
 else
   echo "FAILED  → $LOGS/run-resume.log"; fail=1
 fi
-[ "${KEEP:-0}" = "1" ] || rm -rf "$RRDATA"
+  [ "${KEEP:-0}" = "1" ] || rm -rf "$RRDATA"
+fi
 
 echo
 if [ "${skipped:-0}" -gt 0 ]; then
