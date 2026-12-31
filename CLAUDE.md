@@ -497,8 +497,9 @@ regards" at the bottom, the carve-out does not apply to it.
 
 ### The logo strapline, and the one word it may never contain
 
-The strapline is **"a Groupe Nseya brand"**. Director's decision, 25 November
-2026, on new artwork supplied the same day.
+The strapline is **"part of Nseya Group Construction"**. Director's decision,
+31 December 2026. It replaced "a Groupe Nseya brand", which was the decision
+of 25 November 2026 and held until then.
 
 **THERE IS STILL ONE LEGAL ENTITY. NSEYA GROUP CONSTRUCTION IS A THIRD
 TRADING NAME, NOT A PARENT.** Director's statement, 31 December 2026:
@@ -531,21 +532,31 @@ is part of the NSEYA Group Construction **group**", or anything that invites a
 reader to look up NSEYA Group Construction as a company, is false and is the
 failure this whole section exists to prevent.
 
-**What is still open, and why nothing on the site has moved.** The published
-strapline reads "a Groupe Nseya brand" — a different word order and a
-different name from the one the director has now given twice. Changing it
-touches 22 public pages, the generated blog banner, 54 files carrying the
-present form, and the designer brief. Before it moves, two facts are needed:
+**The published form is settled.** Director's decision, 31 December 2026:
 
-- the **exact published form** wanted — "a NSEYA Group Construction brand",
-  or ETABLIX shown as part of it, or something else;
-- whether the **registered office building name changes with it**. The office
-  is recorded at Companies House as Groupe Nseya House, and an address is not
-  a brand: it may stay as it is while the trading name differs, and that is a
-  normal thing rather than an inconsistency to fix.
+> **ETABLIX, part of Nseya Group Construction**
 
-Owner: Justin Nseya. Until both are recorded, the site keeps the present form
-rather than acquiring a fourth variant of the name.
+That is the form everywhere — the page banner, the footer, the email
+letterhead, the policy documents and `COMPANY.group` in
+`shared/constants.js`, which four backend modules reach for. 194 brand uses
+across 71 files moved in one commit, because a rename done in instalments is
+how a fourth variant of a name appears.
+
+**"part of" is safe here only because of the line beneath it.** Every footer
+says *"ETABLIX and Nseya Group Construction are trading names of JNN GLOBAL
+LTD · Company No. 15405437"*. That sentence is what stops "part of" reading
+as a corporate parent: it tells the reader there is one company and gives
+them the number to check. If that line is ever removed from a page, "part of"
+on the same page becomes the endorsement form again.
+
+**THE REGISTERED OFFICE DID NOT MOVE, AND MUST NOT.** Companies House records
+it at **Groupe Nseya House**, Kingstanding, Birmingham B44 8DJ. An address is
+not a strapline. 110 occurrences of that building name stayed exactly where
+they were while the other 194 changed, and `brand-naming.test.mjs` excludes
+the building name from the stale-brand check for that reason. A future tidy-up
+that renames the address to match the brand would be changing what the
+register holds, which is the opposite of this rule. It moves only if
+Companies House moves first.
 
 **"a … company" is never used on a page, in any word order.** It asserts a
 parent entity above JNN GLOBAL LTD and there is none. ETABLIX is a trading
@@ -553,12 +564,9 @@ name, not a subsidiary, so "brand" is accurate and "company" is not — and
 that is unchanged by NSEYA Group Construction, which is a trading name on the
 same footing.
 
-**The published word order is "Groupe Nseya" until the two facts above are
-recorded**, matching the registered office at Groupe Nseya House. The
-director's own form is "NSEYA Group Construction", so this rule is the thing
-that changes next — here first, then in the files, and not the other way
-round. What it must never do is permit both at once: two orders in circulation
-is the state this section was written to end. Two lockups were
+**The word order is "Nseya Group Construction".** Not "Groupe Nseya", which
+was the form until 31 December 2026 and is now stale; not "Nseya Groupe",
+which is one letter from each and has never named anything. Two lockups were
 supplied on 25 November and they differed from each other by one letter —
 Groupe against Group — which is how quickly a fourth and fifth form of the name
 appear once one is allowed to vary.

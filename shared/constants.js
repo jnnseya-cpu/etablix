@@ -5,19 +5,33 @@
 
 export const COMPANY = {
   name: "ETABLIX",
-  // "a Groupe Nseya BRAND", never "company", in any word order. There is one
-  // legal entity — JNN GLOBAL LTD, company 15405437 — with no group, no
-  // holding company and no subsidiary above it, so "company" asserts a parent
-  // that a procurement officer will not find at Companies House.
+  // "PART OF NSEYA GROUP CONSTRUCTION", one word order, one spelling.
+  // Director's decision, 31 December 2026, replacing "a Groupe Nseya brand".
   //
-  // THIS WAS THE THIRD SURFACE THE ENDORSEMENT FORM SURVIVED ON. It came off
-  // 45 published pages on 25 November and off every outbound email template on
-  // 27 November, and sat here until 1 December — in the one file that is BOTH
-  // served to the browser at /shared AND imported by ai.js, comms.js,
-  // signals/parse.js and routes/docs.js. Nothing rendered it, which is the
-  // only reason it was not live: the next person wanting the strapline reaches
-  // for COMPANY.group and ships it into an agent brief or an email signature.
-  group: "a Groupe Nseya brand",
+  // NSEYA GROUP CONSTRUCTION IS A TRADING NAME, NOT A PARENT. There is one
+  // legal entity — JNN GLOBAL LTD, company 15405437 — with no group, no
+  // holding company and no subsidiary. ETABLIX, NSEYA Group Construction and
+  // JNseya Construction Consultant are three trading names of that one
+  // company, so "part of" here is brand architecture and not a corporate
+  // claim. It is safe only because the footer beside it resolves both names
+  // to JNN GLOBAL LTD and its number; "a Nseya Group Construction COMPANY"
+  // is still forbidden, in any word order, because that word sends a reader
+  // to Companies House for an entity that does not exist.
+  //
+  // THE REGISTERED OFFICE DOES NOT MOVE WITH THE BRAND. Companies House
+  // records it at Groupe Nseya House, and an address is not a strapline. The
+  // 110 occurrences of that building name across this repository stayed where
+  // they were when the other 194 changed.
+  //
+  // THIS WAS THE THIRD SURFACE THE OLD ENDORSEMENT FORM SURVIVED ON. It came
+  // off 45 published pages on 25 November and off every outbound email
+  // template on 27 November, and sat here until 1 December — in the one file
+  // that is BOTH served to the browser at /shared AND imported by ai.js,
+  // comms.js, signals/parse.js and routes/docs.js. Nothing rendered it, which
+  // is the only reason it was not live: the next person wanting the strapline
+  // reaches for COMPANY.group and ships it into an agent brief or an email
+  // signature. That is why this value changed in the same commit as the pages.
+  group: "part of Nseya Group Construction",
   strapline: "Integrated Site Services",
   tagline: "One site. One accountable operating system.",
   email: "contact@etablix.com",

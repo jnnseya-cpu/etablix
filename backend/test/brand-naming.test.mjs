@@ -178,22 +178,44 @@ ok(files.length > 50, `${files.length} published pages and outbound documents re
    * a file that plainly says it. This check therefore runs over prose(), the
    * tag-stripped view, and not over the raw file.
    *
-   * "Part of" is the assertion, not the word "company". It sends a
-   * procurement officer to Companies House looking for an entity above JNN
-   * GLOBAL LTD, and there is none.
+   * ON 31 DECEMBER 2026 THIS CHECK WAS INVERTED, AND THE REASON MATTERS.
+   * "Part of" was forbidden here because it was read as asserting a parent
+   * company. The director's clarification is that NSEYA Group Construction is
+   * a THIRD TRADING NAME of JNN GLOBAL LTD — not a parent — and that ETABLIX
+   * is published as part of it. A trading name cannot own another; both
+   * resolve to company 15405437, and the footer beside the phrase says so.
+   * So "part of Nseya Group Construction" is brand architecture inside one
+   * company, and it is now the approved form.
+   *
+   * WHAT IS FORBIDDEN INSTEAD IS THE STALE NAME. Having "Groupe Nseya" and
+   * "Nseya Group Construction" both in circulation is the failure this file
+   * was opened to stop — one lookup, two names, and the reader cannot tell
+   * which company they are dealing with.
+   *
+   * THE REGISTERED OFFICE IS NOT THE BRAND. Companies House records the
+   * address at Groupe Nseya House and an address does not move with a
+   * strapline, so prose() is read with that building name removed first. A
+   * future cleanup that renames the address to match the brand would be
+   * changing what the register holds, which is the opposite of the rule.
    */
-  const PART_OF = /\bpart of\s+(?:the\s+)?(?:Groupe|Group)?\s*Nseya\s*(?:Groupe|Group)?\b/i;
+  const STALE = /\bGroupe\s+Nseya\b/i;
   const offenders = files
-    .filter((f) => PART_OF.test(prose(f)))
+    .filter((f) => STALE.test(prose(f).replace(/Groupe Nseya House/gi, " ")))
     .map(rel)
     .filter((f) => !(f in EXPLAINS_THE_ERROR));
   ok(offenders.length === 0,
-     'NO PAGE OR DOCUMENT SAYS "part of Groupe Nseya" — ETABLIX is a brand of one registered company, not a subsidiary of a group, and "part of" asserts the parent that "a … company" asserts in different words',
+     'NO PAGE OR DOCUMENT STILL SAYS "Groupe Nseya" AS A BRAND — it was replaced by "Nseya Group Construction" on 31 December 2026, and two names for one company in circulation at once is the failure this file exists to stop. The registered office at Groupe Nseya House is an address and is excluded',
      offenders);
 }
 {
-  // The reversed order, which is how a fourth and fifth name appeared.
-  const REVERSED = /Nseya\s+Groupe?\b/i;
+  // "NSEYA GROUPE" — THE ONE ORDER THAT WAS NEVER RIGHT AND STILL IS NOT.
+  // Three forms have been in play: "Groupe Nseya" (the old brand), "Nseya
+  // Group Construction" (the trading name, correct from 31 December) and
+  // "Nseya Groupe", which is a slip of one letter from each and has never
+  // named anything. The first two swapped places; this one stays forbidden.
+  // It must not match "Nseya Group Construction", so the final 'e' is
+  // required rather than optional.
+  const REVERSED = /Nseya\s+Groupe\b/i;
   const offenders = files
     .filter((f) => REVERSED.test(prose(f)))
     .map(rel)
@@ -210,8 +232,8 @@ console.log("\n=== the files that quote the error are named, with the reason ===
   // quoting it immediately read as stale here, because this regex still knew
   // about two shapes while the suite forbade three. A list that polices
   // itself has to police the whole rule.
-  const FORBIDDEN = /Nseya\s+Groupe?\b|a\s+Nseya[^.<\n]{0,40}company|\bpart of\s+(?:the\s+)?(?:Groupe|Group)?\s*Nseya\s*(?:Groupe|Group)?\b/i;
-  const quoting = files.filter((f) => FORBIDDEN.test(prose(f))).map(rel);
+  const FORBIDDEN = /Nseya\s+Groupe\b|a\s+(?:the\s+)?(?:Groupe|Group)?\s*Nseya[^.<\n]{0,40}company|\bGroupe\s+Nseya\b/i;
+  const quoting = files.filter((f) => FORBIDDEN.test(prose(f).replace(/Groupe Nseya House/gi, " "))).map(rel);
   const unnamed = quoting.filter((f) => !(f in EXPLAINS_THE_ERROR));
   ok(unnamed.length === 0, "nothing quotes a forbidden form without being on the list", unnamed);
   for (const [f, why] of Object.entries(EXPLAINS_THE_ERROR)) {
@@ -232,13 +254,15 @@ console.log("\n=== the correct form is still on the site, not merely un-forbidde
     .replace(/<[^>]*>/g, "")
     .replace(/&nbsp;|&#8599;/g, " ")
     .replace(/\s+/g, " ");
-  const carrying = site.filter((f) => /[Aa] Groupe Nseya brand/.test(reads(f)));
+  const carrying = site.filter((f) => /part of Nseya Group Construction/i.test(reads(f)));
   ok(carrying.length >= 10,
-     `${carrying.length} public pages read "a Groupe Nseya brand" — a rule that only forbids things lets the right answer disappear without anything failing`,
+     `${carrying.length} public pages read "part of Nseya Group Construction" — a rule that only forbids things lets the right answer disappear without anything failing`,
      carrying.length);
   const footer = path.join(ROOT, "frontend/public/index.html");
-  ok(/Groupe Nseya are trading names of JNN GLOBAL LTD/.test(text(footer)),
-     "and the footer still resolves the brand to the registered company");
+  ok(/Nseya Group Construction are trading names of JNN GLOBAL LTD/.test(text(footer)),
+     "and the footer resolves BOTH trading names to the registered company — that line is the whole reason \"part of\" is safe here, because it tells the reader there is one company and gives its number");
+  ok(/Groupe Nseya House/.test(text(footer)),
+     "while the registered office keeps the building name Companies House records, which did not move with the brand and must not");
 
   /*
    * THE COPYRIGHT YEAR, WHICH ROTS SILENTLY AND TELLS A READER THE SITE IS
@@ -314,13 +338,13 @@ console.log("\n=== the canonical company object carries the strapline, not the e
   // the strapline is wrong here it is wrong everywhere that ever asks for it,
   // and four backend modules ask.
   const { COMPANY } = await import("../../shared/constants.js");
-  ok(COMPANY.group === "a Groupe Nseya brand",
-     'COMPANY.group is "a Groupe Nseya brand" — the approved strapline, lower-case article, the word "brand" and not "company"',
+  ok(COMPANY.group === "part of Nseya Group Construction",
+     'COMPANY.group is "part of Nseya Group Construction" — the director\'s form of 31 December 2026, in one word order and one spelling',
      COMPANY.group);
   ok(!/\bcompany\b/i.test(COMPANY.group),
-     "and it does not contain the word company in any form, because that asserts a parent entity above a single registered company");
-  ok(!/Nseya\s+Groupe?\b/i.test(COMPANY.group),
-     'and the word order is "Groupe Nseya", matching the registered office at Groupe Nseya House');
+     "and it does not contain the word company, because NSEYA Group Construction is a trading name and that word would send a reader to Companies House for an entity that is not there");
+  ok(!/Groupe/i.test(COMPANY.group),
+     "and it carries none of the old name, because the one value four backend modules reach for is where a stale strapline would travel furthest");
   ok(COMPANY.name === "ETABLIX" && /15405437/.test(JSON.stringify(COMPANY)) === false,
      "COMPANY holds the trading name and NOT the company number — the number belongs in a signature block and a privacy notice, and an object imported by a browser page is neither",
      COMPANY.name);

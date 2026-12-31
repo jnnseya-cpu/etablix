@@ -225,7 +225,11 @@ const LOCKS = [
   ["shared/ module count", String(SHARED_MODULES.length), "3"],
   ["shared/ modules", SHARED_MODULES.join(","), "constants.js,servicecodes.js,validation.js"],
   ["frontend files importing /shared", String(SHARED_CONSUMERS), "4"],
-  ["COMPANY.group, the strapline both sides import", COMPANY_GROUP, "a Groupe Nseya brand"],
+  // Changed 31 December 2026 from "a Groupe Nseya brand" by the director. The
+  // lock did its job: the rename touched 71 files and this is the one value
+  // that four backend modules and the browser both import, so it is pinned
+  // here rather than trusted to a find-and-replace.
+  ["COMPANY.group, the strapline both sides import", COMPANY_GROUP, "part of Nseya Group Construction"],
 
   // AND A TENTH ON 2 DECEMBER 2026, after a draft safety line — "one policy
   // across all ETABLIX sites, and for every subcontractor we appoint" — passed

@@ -82,7 +82,7 @@ that list is an addressed document a procurement officer files. A broadcast
 post is not one, any more than a comment is.
 
 **And the artefact behind the link settles the entity anyway.** The assessment
-itself carries "ETABLIX, a Groupe Nseya brand" and the website; the document a
+itself carries "ETABLIX, part of Nseya Group Construction" and the website; the document a
 procurement reader would actually file is one click away and answers the
 question. Spending the legal name in the post to answer it twice would be
 belt-and-braces on the wrong garment.

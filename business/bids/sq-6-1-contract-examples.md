@@ -171,7 +171,7 @@ advert, and a scheme with no scope around it leaves the assessor to work out the
 relevance — which is the criticism that returned this application.
 
 **Check the trading name before you paste.** The draft says ETABLIX only. Do
-not add Groupe Nseya to a declaration unless it is a trading name actually
+not add Nseya Group Construction to a declaration unless it is a trading name actually
 recorded against JNN GLOBAL LTD — this box sits under a false declaration
 warning, and branding is not a registered name.
 

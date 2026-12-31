@@ -1,5 +1,5 @@
 /**
- * Connections to the real Groupe Nseya product platforms:
+ * Connections to the real Nseya Group Construction product platforms:
  *
  *   VERYX    — Platform API (veryxjnn.com):  vx_ key via Bearer / X-API-Key,
  *              contract: /ping /projects /tasks /risks /agents /usage.

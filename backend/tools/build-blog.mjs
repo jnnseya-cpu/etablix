@@ -95,7 +95,7 @@ const minutes = (n) => Math.max(1, Math.round(n / 220));
 // ------------------------------------------------------------------ chrome
 
 const HEADER = `
-<div class="topline"><b>ETABLIX</b> · INTEGRATED SITE SERVICES · A <b>GROUPE NSEYA</b> BRAND</div>
+<div class="topline"><b>ETABLIX</b> · INTEGRATED SITE SERVICES · PART OF <b>NSEYA GROUP CONSTRUCTION</b></div>
 <header class="site-header">
   <div class="container nav-wrap">
     <a class="logo" href="/"><img class="logo-mark" src="/img/logo-mark-reverse.svg" alt="ETABLIX"><span class="logo-text">ETABLIX<small>Integrated Site Services</small></span></a>
@@ -119,7 +119,7 @@ const FOOTER = `
     <div class="footer-grid">
       <div class="footer-about">
         <a class="logo" href="/"><img class="logo-mark" src="/img/logo-mark-reverse.svg" alt="ETABLIX"><span class="logo-text">ETABLIX<small>Integrated Site Services</small></span></a>
-        <p>ETABLIX — Integrated Site Services, a <a href="https://www.nseyagroup.com" target="_blank" rel="noopener" style="color:var(--amber);">Groupe Nseya&nbsp;&#8599;</a> brand. We plan, procure, integrate and control every critical temporary-site and workforce-accommodation service — from first mobilisation to final reinstatement.</p>
+        <p>ETABLIX — Integrated Site Services, part of <a href="https://www.nseyagroup.com" target="_blank" rel="noopener" style="color:var(--amber);">Nseya Group Construction&nbsp;&#8599;</a>. We plan, procure, integrate and control every critical temporary-site and workforce-accommodation service — from first mobilisation to final reinstatement.</p>
         <p style="font-size:0.88rem;">Groupe Nseya House, Kingstanding, Birmingham B44 8DJ<br>
         <a href="mailto:contact@etablix.com">contact@etablix.com</a> · <a href="tel:+447493216101">+44 7493 216101</a></p>
       </div>
@@ -154,8 +154,8 @@ const FOOTER = `
       </div>
     </div>
     <div class="footer-bottom">
-      <span>© 2026–2027 ETABLIX — Integrated Site Services, a <a href="https://www.nseyagroup.com" target="_blank" rel="noopener" style="color:var(--amber);">Groupe Nseya&nbsp;&#8599;</a> brand.<br>
-      <span style="font-size:0.78rem;opacity:0.8;">ETABLIX and Groupe Nseya are trading names of JNN GLOBAL LTD · Registered in England &amp; Wales · Company No. 15405437 · Registered office: Groupe Nseya House, Kingstanding, Birmingham B44 8DJ, United Kingdom</span></span>
+      <span>© 2026–2027 ETABLIX — Integrated Site Services, part of <a href="https://www.nseyagroup.com" target="_blank" rel="noopener" style="color:var(--amber);">Nseya Group Construction&nbsp;&#8599;</a>.<br>
+      <span style="font-size:0.78rem;opacity:0.8;">ETABLIX and Nseya Group Construction are trading names of JNN GLOBAL LTD · Registered in England &amp; Wales · Company No. 15405437 · Registered office: Groupe Nseya House, Kingstanding, Birmingham B44 8DJ, United Kingdom</span></span>
       <span>One site. One village. One accountable system.</span>
     </div>
   </div>
@@ -535,7 +535,7 @@ ${rows
 function renderLlms(built) {
   return `# ETABLIX — Integrated Site Services
 
-> ETABLIX plans, procures, integrates and controls the temporary site environment and workforce accommodation around the permanent works, from first mobilisation to final reinstatement. It is a trading name of JNN GLOBAL LTD (UK company 15405437), a Groupe Nseya brand, based in Birmingham and operating across the United Kingdom.
+> ETABLIX plans, procures, integrates and controls the temporary site environment and workforce accommodation around the permanent works, from first mobilisation to final reinstatement. It is a trading name of JNN GLOBAL LTD (UK company 15405437), part of Nseya Group Construction, based in Birmingham and operating across the United Kingdom.
 
 ## What ETABLIX is not
 

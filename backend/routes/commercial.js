@@ -181,7 +181,7 @@ export const MODEL = {
     { id: "legal", workstream: "Legal", items: [
       { id: "legal1", text: "Companies House registration — ETABLIX, trading name of JNN GLOBAL LTD (Company No. 15405437)" },
       { id: "legal2", text: "Name and trade-mark clearance (UKIPO classes 35/37/43); domains" },
-      { id: "legal3", text: "Shareholders' agreement placing ETABLIX within the Groupe Nseya structure" },
+      { id: "legal3", text: "Shareholders' agreement for JNN GLOBAL LTD — one company, trading as ETABLIX, Nseya Group Construction and JNseya Construction Consultant. There is no group structure to place anything within" },
       { id: "legal4", text: "Construction counsel engaged for the contract suite" },
     ]},
     { id: "tax", workstream: "Tax & finance", items: [

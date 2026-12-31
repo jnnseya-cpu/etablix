@@ -1431,7 +1431,7 @@ different product.
 ## 4. The naming question, still open
 
 This document is headed "Level 7 AI ITT and Bid Engines" and the earlier one
-"OS — Level 7 ITT & Bid Engine", both attributed to Groupe Nseya Digital /
+"OS — Level 7 ITT & Bid Engine", both attributed to Nseya Group Construction Digital /
 JNN Global Ltd. The product on the website and in the register is CONSTRUX.
 Either these are the same thing under a working title, or they are two
 products. The difference matters before anything is said publicly, and it has

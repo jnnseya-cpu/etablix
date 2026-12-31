@@ -1,7 +1,7 @@
 # ETABLIX — Integrated Site Services
 
 Website, Control Desk and platform APIs for **ETABLIX** (Integrated Site
-Services), part of **Groupe Nseya**. ETABLIX plans, procures, integrates and
+Services), part of **Nseya Group Construction**. ETABLIX plans, procures, integrates and
 controls every critical temporary-site and workforce-accommodation service —
 from first mobilisation to final reinstatement — and builds two technology
 products: **CONSTRUX** (Construction AI Operating System) and **VERYX**

@@ -1,7 +1,7 @@
 # OS — Level 7 ITT & Bid Engine
 ## Developer-Ready Technical Specification v1.0
 
-**Owner:** Groupe Nseya Digital / JNN Global Ltd — OS venture
+**Owner:** Nseya Group Construction Digital / JNN Global Ltd — OS venture
 **Status:** Build specification (developer handoff)
 **Scope:** Opportunity discovery → ITT ingestion → scope intelligence → estimating → contract/risk → programme → bid composition → submission → award → delivery baseline handover
 **Reference stack:** NestJS · PostgreSQL · Kafka · LangGraph · Next.js 14 · GCP · event-sourced/CQRS · ACU-metered billing · BitriPay
@@ -821,7 +821,7 @@ evidence the principles are right rather than fashionable.
 ## One naming question to settle
 
 The specification is headed "OS" throughout and attributes the venture to
-Groupe Nseya Digital / JNN Global Ltd. The existing product on the website
+Nseya Group Construction Digital / JNN Global Ltd. The existing product on the website
 and in the register is CONSTRUX. Either they are the same thing under a
 working title, or they are two products, and the difference matters before
 anything is said publicly. It has been left exactly as supplied rather than

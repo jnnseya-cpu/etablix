@@ -72,9 +72,9 @@ Kind regards,
 [Your title] · ETABLIX — Integrated Site Services
 [phone] · [name]@etablix.com · etablix.com
 
-ETABLIX and Groupe Nseya are trading names of JNN GLOBAL LTD, registered in England and Wales,
+ETABLIX and Nseya Group Construction are trading names of JNN GLOBAL LTD, registered in England and Wales,
 company number 15405437. Registered office: Birmingham B44 8DJ.
-A Groupe Nseya brand.
+Part of Nseya Group Construction.
 
 ---
 
@@ -85,7 +85,7 @@ easiest route for them to evidence your financial capability. That makes
 finding a guarantor the highest-value hour of work in this application — worth
 more than any amount of polish on the forecast. A personal guarantee from
 someone of sufficient standing counts, and so does a parent company: if
-Groupe Nseya has the standing to give one, ask there first.
+Nseya Group Construction has the standing to give one, ask there first.
 
 **Do not send a forecast without its assumptions.** A three-year forecast with
 no stated basis reads as invention to an assessor, and assessors read a great

@@ -129,7 +129,7 @@ const cleanGreeting = (g) =>
 
 // THE SIGNATURE BLOCK CARRIES THE LEGAL ENTITY AND THE COMPANY NUMBER.
 //
-// It said "A Groupe Nseya brand" and nothing else until 27 November 2026, and
+// It said "Part of Nseya Group Construction" and nothing else until 27 November 2026, and
 // the HTML banner said "PART OF GROUPE NSEYA" — the endorsement form, which
 // asserts a parent entity that does not exist. There is one registered
 // company. A supplier then wrote back to us describing ETABLIX as "part of
@@ -165,7 +165,7 @@ export function renderEmailHtml({ subject, bodyLines, severity = "info", details
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:10px;overflow:hidden;">
   <tr><td style="background:#14181d;padding:22px 32px;">
     <div style="font-family:Arial Black,Arial,sans-serif;font-size:22px;font-weight:900;letter-spacing:-0.5px;color:#ffffff;">ETABLIX</div>
-    <div style="font-family:Arial,sans-serif;font-size:10px;font-weight:bold;letter-spacing:3px;color:#c9a96a;margin-top:3px;">INTEGRATED SITE SERVICES &nbsp;&middot;&nbsp; A GROUPE NSEYA BRAND</div>
+    <div style="font-family:Arial,sans-serif;font-size:10px;font-weight:bold;letter-spacing:3px;color:#c9a96a;margin-top:3px;">INTEGRATED SITE SERVICES &nbsp;&middot;&nbsp; PART OF NSEYA GROUP CONSTRUCTION</div>
   </td></tr>
   <tr><td style="height:4px;background:${accent};font-size:0;line-height:0;">&nbsp;</td></tr>
   <tr><td style="padding:30px 32px 8px;font-family:Arial,Helvetica,sans-serif;">

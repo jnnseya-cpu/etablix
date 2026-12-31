@@ -23,10 +23,21 @@ to draw a form before you can apply. A letter of willingness on the guarantor's
 letterhead is enough to show the intention. That removes a cost and a lead
 time from the critical path.
 
-**Bank, financial institution or parent company preferred.** Ask Groupe Nseya
-first. A parent company guarantee is in the preferred set, costs nothing to
-request, and the relationship already exists. A bank letter is the alternative
-and takes longer.
+**Bank, financial institution or parent company preferred — and a parent
+company guarantee is NOT available to this business.** This paragraph said to
+ask the group first, on the assumption that a parent company existed. It does
+not. JNN GLOBAL LTD is one registered company, number 15405437, and NSEYA
+Group Construction is a trading name of that same company, not a parent above
+it. A company cannot guarantee itself, and offering a guarantee from one of
+its own trading names to a buyer who asked for a parent company guarantee
+would be read as an attempt to pass one off. Corrected 31 December 2026.
+
+That leaves two of the three routes the buyer named, and the order is a bank
+or financial institution guarantee first, with a director's personal guarantee
+as the fallback below. The bank letter takes longer than a parent company
+guarantee would have, so the lead time moves onto the critical path rather
+than off it — which is the thing to say to the buyer early rather than at the
+deadline.
 
 **A director's personal guarantee "may have to undergo further checks."** This
 is a warning, not an invitation. It is the slowest route, it puts a named

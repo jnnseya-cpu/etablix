@@ -114,9 +114,9 @@ with no context. Everything they need is in it, and nothing they do not.
 > [Title] · ETABLIX — Integrated Site Services
 > [phone] · contact@etablix.com · etablix.com
 >
-> ETABLIX and Groupe Nseya are trading names of JNN GLOBAL LTD, registered in England and Wales,
+> ETABLIX and Nseya Group Construction are trading names of JNN GLOBAL LTD, registered in England and Wales,
 > company number 15405437. Registered office: Birmingham B44 8DJ. Part of
-> Groupe Nseya.
+> Nseya Group Construction.
 
 **Attach:** `business/ETABLIX-Capability-Statement-email.pdf` — the same
 twelve-page document as the one on the website, re-compressed from 8.2 MB to
