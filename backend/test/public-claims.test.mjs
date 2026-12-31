@@ -224,8 +224,15 @@ console.log("\n=== every document served from the public tree is accounted for =
       source: "content/blog/uk-construction-recruitment-assessment-2026-2028.*, published 20 December 2026",
     },
     "ETABLIX-Capability-Statement.pdf": {
-      status: "withheld",
-      source: "NO BUILD SOURCE IN THIS REPOSITORY. Unlinked 30 December 2026: page 9 asserts a parent entity and it predates Constructionline Gold. Relink when rebuilt.",
+      status: "served",
+      // Rebuilt 31 December 2026 as business/capability/build-capability-statement.cjs,
+      // from the same brand.cjs the thirteen policy documents use, so a branding
+      // change is one rebuild rather than a document nobody can regenerate. The
+      // version it replaces was a 8.5 MB designed deck with no source: it could
+      // not be corrected when the branding changed, only unlinked. This one is
+      // 73 KB, carries every argument the deck made, and states the entity, the
+      // accreditations and Model C as they actually are.
+      source: "business/capability/build-capability-statement.cjs",
     },
     "ETABLIX-Modern-Slavery-Statement.pdf": {
       status: "withheld",
