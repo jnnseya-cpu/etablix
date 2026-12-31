@@ -35,3 +35,6 @@ backend/test/mock-log.json
 # a note saying where the executed copy is, which is what a repository should
 # contain.
 brand/signature/
+
+# The executed copy, built locally with the signature. Same reason as above.
+business/policies/*-SIGNED.pdf
