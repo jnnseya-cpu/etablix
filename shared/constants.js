@@ -291,6 +291,65 @@ export const deliveryModelLabel = (m) => (m ? `Model ${m.code} — ${m.name}` : 
  * Model C would state that ETABLIX holds the supplier contracts, and that is
  * the one thing the policy in force does not answer.
  */
+/**
+ * THE TEMPORARY WORKS POSITION, IN ONE PLACE, WITH A STATUS.
+ *
+ * Same shape as ACCREDITATIONS above, and for the same reason. Whether this
+ * company has a temporary works procedure in force and a named Designated
+ * Individual is a fact that goes on prequalification questionnaires, where an
+ * answer is a declaration. It has to be wrong in neither direction: claiming
+ * a procedure that is not signed is a false declaration, and denying one that
+ * is loses the gate before the bid is read. The accreditation record learned
+ * that twice in three weeks; this one is built knowing it.
+ *
+ * So nothing hard-codes the position. COMPANY_BRIEF builds its temporary
+ * works paragraph from temporaryWorksBrief() below, which reads this, and
+ * practitioner.test.mjs checks the briefs against this rather than against
+ * words it was written with. Changing the position is one edit here.
+ *
+ * THE THREE ROLES MOVE INDEPENDENTLY. The Designated Individual is
+ * organisation-level and is appointed once. A Temporary Works Co-ordinator is
+ * appointed per project, and is NOT appointed here — co-ordinator training is
+ * not held, and whether the professional indemnity cover answers a
+ * co-ordination appointment has not been confirmed with the broker. Those are
+ * recorded in the procedure document's own "what is not yet in place"
+ * section, which is where an assessor reads them.
+ */
+export const TEMPORARY_WORKS = Object.freeze({
+  standard: "BS 5975-1:2024",
+  document: "business/policies/build-temporary-works.cjs",
+  // Signed by the director on 31 December 2026, reported in the same session.
+  // Until that signature the procedure was not in force and nothing could
+  // claim one — section 11.1 of the document says so in those words.
+  procedure: Object.freeze({ inForce: true, since: "2026-12-31" }),
+  designatedIndividual: Object.freeze({
+    appointed: true, since: "2026-12-31", holder: "Justin Ngolu Nseya MCIOB",
+  }),
+  coordinator: Object.freeze({
+    appointed: false, since: null,
+    why: "Recognised Temporary Works Co-ordinator training is not held, and the insurance position for a co-ordination appointment is unconfirmed. Appointed per project, under Appendix A of the procedure, when both are resolved.",
+  }),
+  supervisor: Object.freeze({ appointed: false, since: null }),
+});
+
+/** The temporary works paragraph every agent brief carries, built from the record. */
+export function temporaryWorksBrief() {
+  const T = TEMPORARY_WORKS;
+  const roles =
+    "The Designated Individual, Temporary Works Co-ordinator and Temporary Works Supervisor are BS 5975 management roles, not CDM 2015 statutory duty-holders. " +
+    "ETABLIX does not design, check or erect temporary works. On a project with an appointed Principal Contractor the project Temporary Works Co-ordinator is normally theirs, and under Models A and B ETABLIX never holds it.";
+
+  const procedure = T.procedure.inForce
+    ? `A TEMPORARY WORKS PROCEDURE TO ${T.standard} IS IN FORCE, signed ${T.procedure.since}, and ${T.designatedIndividual.holder} is the appointed DESIGNATED INDIVIDUAL. Both may be stated and both may be entered on a questionnaire.`
+    : `THE STANDARD IS ${T.standard}, AND NO TEMPORARY WORKS PROCEDURE IS IN FORCE AND NO DESIGNATED INDIVIDUAL IS APPOINTED: never answer a questionnaire to say either is in place, and never name a person in either role. A questionnaire answer is a declaration. Naming the standard is still correct — what may not be claimed is a procedure kept to it.`;
+
+  const coord = T.coordinator.appointed
+    ? `A Temporary Works Co-ordinator is appointed.`
+    : `NO TEMPORARY WORKS CO-ORDINATOR AND NO TEMPORARY WORKS SUPERVISOR IS APPOINTED: never write "our Temporary Works Co-ordinator" and never name a person in either role. ${T.coordinator.why}`;
+
+  return `TEMPORARY WORKS. ${roles} ${procedure} ${coord} Say what is true — that temporary works within a package are specified, registered and audited by ETABLIX, and designed, checked and erected by the appointed supplier.`;
+}
+
 export const DELIVERY_MODEL_FIELD = {
   name: "delivery_model",
   label: "The appointment — which delivery model this engagement is under",

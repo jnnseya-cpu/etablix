@@ -24,3 +24,14 @@ backend/data/db.json.corrupt-*
 backend/data/errors.log
 backend/data/errors.log.1
 backend/test/mock-log.json
+
+# A SIGNATURE IS NOT SOURCE, AND A REPOSITORY IS NOT A SAFE PLACE FOR ONE.
+#
+# brand/signature/ holds the director's signature image, supplied by him so
+# that build-temporary-works.cjs can typeset the executed copy. It is ignored
+# deliberately: anyone with read access to this repository could otherwise
+# lift it and apply it to any document. The executed originals live with the
+# business; a fresh clone builds the same document with a signature LINE and
+# a note saying where the executed copy is, which is what a repository should
+# contain.
+brand/signature/

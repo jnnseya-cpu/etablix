@@ -29,6 +29,11 @@ const fmt = (dt) => dt.toLocaleDateString("en-GB", { day: "numeric", month: "lon
 const ISSUE = fmt(ISSUE_DATE);
 const REVIEW = fmt(new Date(ISSUE_DATE.getFullYear() + 1, ISSUE_DATE.getMonth(), ISSUE_DATE.getDate()));
 
+// The date the director signed it, and the signature image he supplied for
+// the purpose. Declared here because the control table on the cover uses it.
+const SIGNED = "31 December 2026";
+const SIG = require("path").join(__dirname, "../../brand/signature/justin-nseya-signature.png");
+
 const REV = "1";
 const d = B.doc({
   slug: "Temporary-Works-Procedure",
@@ -43,13 +48,13 @@ const d = B.doc({
     ["Standard", "BS 5975-1:2024"],
     ["Date of issue", ISSUE],
     ["Next review", REVIEW],
-    ["Designated Individual", "Justin Ngolu Nseya MCIOB, Managing Director — appointed on signature at section 12"],
+    ["Designated Individual", "Justin Ngolu Nseya MCIOB, Managing Director — appointed " + SIGNED],
     ["Owner", "Justin Ngolu Nseya MCIOB, Managing Director"],
     ["Approved by", "Justin Ngolu Nseya MCIOB, Managing Director, on behalf of the board"],
     ["Applies to", "Every ETABLIX engagement whose scope contains temporary works, under any delivery model"],
   ],
 });
-const { p, rich, h1, h2, bullet, richBullet, note, fillIn, table, pageBreak, approval } = d;
+const { p, rich, h1, h2, bullet, richBullet, note, fillIn, table, pageBreak, approval, signature } = d;
 
 /* 1 ----------------------------------------------------------------- */
 h1("1. What this procedure is, and the one thing it is not");
@@ -89,7 +94,7 @@ h1("3. Roles, and the appointment made by this document");
 h2("3.1 Designated Individual");
 rich([
   { t: "Justin Ngolu Nseya MCIOB, Managing Director, is appointed Designated Individual for JNN GLOBAL LTD trading as ETABLIX ", b: true },
-  { t: "on the signature and date at section 12. The appointment is organisation-level and is not project-specific." },
+  { t: "with effect from " + SIGNED + ", by the signature at section 12. The appointment is organisation-level and is not project-specific." },
 ]);
 p("The Designated Individual:");
 bullet("establishes and maintains this procedure, and is the only person who may change it;");
@@ -212,8 +217,13 @@ pageBreak();
 h1("11. What is not yet in place");
 p("Each item below is the correct position for this company today and carries the trigger that changes it. Each can be checked in minutes, so a document that claimed otherwise would fail at the first search.");
 
-h2("11.1 No Designated Individual is appointed until this document is signed");
-p("Until the signature and date at section 12 are completed, no Designated Individual is appointed, this company has no temporary works procedure in force, and nothing \u2014 a questionnaire answer, a capability statement, a website page or a proposal \u2014 may state or imply that either is in place. A prequalification answer is a declaration.");
+h2("11.1 The procedure is in force, and what that does and does not permit");
+rich([
+  { t: "Signed " + SIGNED + ". ", b: true },
+  { t: "A temporary works procedure to BS 5975-1:2024 is in force and a Designated Individual is appointed. Both may be stated, and both may be entered on a prequalification questionnaire." },
+]);
+p("This section said the opposite until that date, in those words: until the signature at section 12 was completed, no Designated Individual was appointed and nothing could state or imply that either was in place. That was correct while it was unsigned, and an answer given on a form is a declaration either way \u2014 which is why the position lives in shared/constants.js and is read from there rather than remembered.");
+p("What it does NOT permit is anything in 11.2, 11.3 and 11.4 below. A procedure in force is not a co-ordinator, and the gap between them is where an overclaim would sit.");
 
 h2("11.2 No Temporary Works Co-ordinator is appointed");
 p("No person holds a Temporary Works Co-ordinator or Temporary Works Supervisor appointment in this company. Under Models A and B none is required, because the role sits with the appointed contractor. Under Model C one must be appointed, named and evidenced as competent before the first engagement commences.");
@@ -245,11 +255,32 @@ rich([
   { t: "By signing below I approve this procedure on behalf of the board of JNN GLOBAL LTD and accept appointment as Designated Individual ", b: true },
   { t: "for the purposes of BS 5975-1:2024, with the duties at section 3.1." },
 ]);
-p("This procedure is reviewed annually, on any material change to the business or the services it procures, and after any temporary works incident or near miss in a scope it governs. Each revision states the period it covers, and earlier revisions are retained rather than replaced.", { after: 380 });
-p("Signed  ..............................................................", { after: 140 });
-p("Name  Justin Ngolu Nseya MCIOB", { after: 60 });
-p("Position  Managing Director, and Designated Individual", { after: 60 });
-p("Date  ....................................", { after: 300 });
+p("This procedure is reviewed annually, on any material change to the business or the services it procures, and after any temporary works incident or near miss in a scope it governs. Each revision states the period it covers, and earlier revisions are retained rather than replaced.", { after: 300 });
+/*
+ * THE SIGNATURE IS TYPESET ONLY WHERE THE IMAGE IS PRESENT.
+ *
+ * brand/signature/ is git-ignored, so a clone of this repository does not
+ * carry the director's signature and this builds the same document with a
+ * signature line instead. That is deliberate: a signature image in version
+ * control can be lifted by anyone with read access and applied to anything,
+ * and the executed originals belong with the business rather than beside the
+ * code that formats them.
+ *
+ * The procedure is in force either way — that fact lives in TEMPORARY_WORKS
+ * in shared/constants.js, not in whether this file can find a PNG.
+ */
+if (require("fs").existsSync(SIG)) {
+  signature(SIG, { mm: 48 });
+  p("Justin Ngolu Nseya MCIOB", { after: 40 });
+  p("Managing Director, and Designated Individual", { after: 40 });
+  p("Signed " + SIGNED, { after: 300 });
+} else {
+  p("Signed  ..............................................................", { after: 140 });
+  p("Name  Justin Ngolu Nseya MCIOB", { after: 60 });
+  p("Position  Managing Director, and Designated Individual", { after: 60 });
+  p("Date  " + SIGNED, { after: 140 });
+  note("This copy was built without the signature image, which is not kept in version control. The procedure was signed on " + SIGNED + " and is in force; the executed original is held by the business and produced on request.");
+}
 
 /* Appendix A --------------------------------------------------------- */
 pageBreak();

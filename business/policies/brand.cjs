@@ -134,6 +134,34 @@ function doc(meta) {
     children: [new TextRun({ text, font: F, size: 19, italics: true, color: SLATE })],
   }));
 
+  /**
+   * A SIGNATURE THE SIGNATORY SUPPLIED, TYPESET — NOT ONE THIS CODE INVENTS.
+   *
+   * The only legitimate use of this is an image file the person whose
+   * signature it is has handed over for the purpose. It renders in both
+   * outputs, because a Word copy with a signature and a PDF copy without one
+   * are two different documents claiming to be the same.
+   *
+   * Width is in millimetres so the signature stays the size a person signs
+   * at, rather than whatever the source PNG happens to be.
+   */
+  const signature = (file, o = {}) => {
+    const mmW = o.mm || 45;
+    const png = fs.readFileSync(file);
+    const dim = (() => {           // PNG IHDR: width and height, big-endian, at byte 16
+      try { return { w: png.readUInt32BE(16), h: png.readUInt32BE(20) }; }
+      catch { return { w: 255, h: 43 }; }
+    })();
+    const ratio = dim.h / dim.w;
+    const ptW = Math.round(mmW * 2.834645);          // mm → points
+    const ptH = Math.round(ptW * ratio);
+    push("signature", { data: png.toString("base64"), mm: mmW, ratio },
+      new Paragraph({
+        spacing: { before: 60, after: 60 },
+        children: [new ImageRun({ data: png, transformation: { width: ptW, height: ptH } })],
+      }));
+  };
+
   const pageBreak = () => push("break", {}, new Paragraph({ children: [new PageBreak()] }));
 
   /* ---------- tables ---------- */
@@ -232,6 +260,8 @@ function doc(meta) {
         case "title":  out.push(`<h1 class="doctitle">${esc(b.text)}</h1>`); break;
         case "sub":    out.push(`<p class="docsub">${esc(b.text)}</p>`); break;
         case "break":  out.push('<div class="pb"></div>'); break;
+        case "signature":
+          out.push(`<p class="sig"><img alt="" style="width:${b.mm}mm;height:auto" src="data:image/png;base64,${b.data}"></p>`); break;
         case "h1":     out.push(`<h2>${esc(b.text)}</h2>`); break;
         case "h2":     out.push(`<h3>${esc(b.text)}</h3>`); break;
         case "note":   out.push(`<div class="note">${esc(b.text)}</div>`); break;
@@ -411,7 +441,7 @@ ${out.join("\n")}
     console.log("wrote " + outBase + ".pdf");
   }
 
-  return { p, rich, h1, h2, bullet, richBullet, note, fillIn, table, pageBreak,
+  return { p, rich, h1, h2, bullet, richBullet, note, fillIn, table, pageBreak, signature,
            approval, build, blocks };
 }
 

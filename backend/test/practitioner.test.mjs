@@ -25,7 +25,7 @@
  * be softened first.
  */
 import { AGENT_BRIEFS } from "../lib/ai.js";
-import { heldAccreditations, pendingAccreditations } from "../../shared/constants.js";
+import { heldAccreditations, pendingAccreditations, TEMPORARY_WORKS } from "../../shared/constants.js";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -414,10 +414,25 @@ console.log("\n=== temporary works is named by its standard, and claimed by nobo
   // AND IT IS NOT EVERYWHERE, which is the half that is easy to lose. If this
   // starts passing for all thirty-eight somebody has moved the block into
   // COMPANY_BRIEF, and the size failure above is waiting.
-  const citing = Object.values(AGENT_BRIEFS).filter((b) => /BS 5975-1:2024/.test(b.system || ""));
-  ok(citing.length === Object.keys(SPECIFIES_TEMPORARY_WORKS).length,
-     `exactly the ${Object.keys(SPECIFIES_TEMPORARY_WORKS).length} named briefs carry the requirement, not all ${Object.keys(AGENT_BRIEFS).length} — adding one means naming it above with its reason`,
-     citing.length);
+  // WHAT IS MEASURED CHANGED, AND THE OLD MEASURE WAS THE WRONG ONE.
+  //
+  // This counted briefs citing "BS 5975-1:2024" and expected exactly seven.
+  // From 31 December the standard's number reaches all thirty-eight, because
+  // the POSITION sentence names it — and naming the standard once is cheap
+  // and right. What must stay with the seven is the DESIGN CHECK CATEGORY
+  // table, which is the part that costs tokens on an agent drafting a payment
+  // notice. So the count is on the categories, not on the number.
+  // "categories" plural in the engine registry's standard field, singular in
+  // the TEMPORARY_WORKS block. Matching the stem catches both rather than
+  // reporting six of seven and sending somebody to look for a missing brief.
+  const detailed = Object.values(AGENT_BRIEFS).filter((b) => /design check categor/i.test(b.system || ""));
+  ok(detailed.length === Object.keys(SPECIFIES_TEMPORARY_WORKS).length,
+     `exactly the ${Object.keys(SPECIFIES_TEMPORARY_WORKS).length} named briefs carry the design check categories, not all ${Object.keys(AGENT_BRIEFS).length} — adding one means naming it above with its reason`,
+     detailed.length);
+  const naming = Object.values(AGENT_BRIEFS).filter((b) => /BS 5975-1:2024/.test(b.system || ""));
+  ok(naming.length === Object.keys(AGENT_BRIEFS).length,
+     "while every brief names the standard, because any agent can be asked which one governs and a guess is worse than a citation",
+     naming.length);
 
   // THE SUPPLIER ENQUIRY SCOPE IS NOT IN AGENT_BRIEFS and is the document a
   // subcontractor actually prices against, so it is checked at source.
@@ -426,9 +441,40 @@ console.log("\n=== temporary works is named by its standard, and claimed by nobo
      "draftScope carries it too — the scope of works is what a supplier prices, and a temporary works item missing from it is a variation");
 
   // THE POSITION, ON ALL THIRTY-EIGHT.
+  /*
+   * DERIVED FROM THE RECORD, IN BOTH DIRECTIONS — the accreditation lesson,
+   * applied before it had to be learned a third time.
+   *
+   * This asserted the literal words "NO DESIGNATED INDIVIDUAL AND NO
+   * TEMPORARY WORKS CO-ORDINATOR IS APPOINTED" on all thirty-eight. The
+   * director signed the procedure on 31 December, which made that sentence
+   * false — and a test pinning it would have refused the correction, exactly
+   * as accreditations.test.mjs and this file did when Constructionline Gold
+   * was issued.
+   *
+   * TEMPORARY_WORKS in shared/constants.js is the one place the position is
+   * set. Both branches are checked, so flipping it either way is one edit
+   * there and nothing here.
+   */
+  const inForce = TEMPORARY_WORKS.procedure.inForce;
+  const diAppointed = TEMPORARY_WORKS.designatedIndividual.appointed;
+  const twcAppointed = TEMPORARY_WORKS.coordinator.appointed;
   for (const [id, b] of Object.entries(AGENT_BRIEFS)) {
-    ok(/NO DESIGNATED INDIVIDUAL AND NO TEMPORARY WORKS CO-ORDINATOR IS APPOINTED/.test(b.system || ""),
-       `${id} is told no DI and no TWC is appointed, so it cannot declare one on a form`);
+    const brief = b.system || "";
+    if (inForce && diAppointed) {
+      ok(/A TEMPORARY WORKS PROCEDURE TO .* IS IN FORCE/.test(brief)
+         && new RegExp(TEMPORARY_WORKS.designatedIndividual.holder).test(brief),
+         `${id} is told the procedure is in force and who the Designated Individual is, so it can answer a questionnaire truthfully`);
+      ok(!/NO DESIGNATED INDIVIDUAL/.test(brief),
+         `${id} no longer denies a Designated Individual that exists — a stale denial loses the gate before the bid is read`);
+    } else {
+      ok(/NO TEMPORARY WORKS PROCEDURE IS IN FORCE AND NO DESIGNATED INDIVIDUAL IS APPOINTED/.test(brief),
+         `${id} is told no procedure is in force and no DI is appointed, so it cannot declare one on a form`);
+    }
+    if (!twcAppointed) {
+      ok(/NO TEMPORARY WORKS CO-ORDINATOR AND NO TEMPORARY WORKS SUPERVISOR IS APPOINTED/.test(brief),
+         `${id} is still told no Temporary Works Co-ordinator is appointed — a procedure in force is not a co-ordinator`);
+    }
   }
   // SLICED TO ITS TERMINATOR, NOT TO THE NEXT CONST. This read from
   // COMPANY_BRIEF to "const TEMPORARY_WORKS", which is DEFINED ABOVE IT — so
@@ -440,9 +486,15 @@ console.log("\n=== temporary works is named by its standard, and claimed by nobo
   ok(company.length > 4000,
      "the brief was actually found before anything below measures it — a size check that passes on an empty slice proves nothing",
      company.length);
-  ok(/BS 5975 management roles, not CDM 2015 statutory duty-holders/.test(company),
+  // CHECKED ON THE RENDERED BRIEF, NOT THE SOURCE. These two sentences moved
+  // into temporaryWorksBrief() in shared/constants.js on 31 December, so the
+  // COMPANY_BRIEF source slice now holds the interpolation and not the words.
+  // A test that reads the template instead of the output stops seeing what
+  // reaches the agent, which is the only thing that matters here.
+  const rendered = AGENT_BRIEFS.opportunity?.system || "";
+  ok(/BS 5975 management roles, not CDM 2015 statutory duty-holders/.test(rendered),
      "and the brief separates the BS 5975 roles from the CDM 2015 duty-holders, because conflating them is how a supplier line reads as a statutory appointment");
-  ok(/does not design, check or erect temporary works/.test(company),
+  ok(/does not design, check or erect temporary works/.test(rendered),
      "and states what ETABLIX does not do with temporary works, not merely what it may not say");
 
   // THE BRIEF STILL FITS. 1,338 words was the size before this; the recorded

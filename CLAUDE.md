@@ -445,6 +445,47 @@ removed.
   open item on the accreditation, so it is restated rather than carried
   quietly: **by 9 January 2027.**
 
+### Temporary works — the procedure is in force, the co-ordinator is not
+
+**Signed 31 December 2026.** A temporary works procedure kept to
+**BS 5975-1:2024** is in force, and **Justin Ngolu Nseya MCIOB is the
+appointed Designated Individual**. Both may be stated and both may be entered
+on a prequalification questionnaire. The document is
+`business/policies/build-temporary-works.cjs`, signed at section 12 with the
+director's own signature image, supplied by him for the purpose and held at
+`brand/signature/`.
+
+**What that does NOT permit.** A procedure in force is not a co-ordinator,
+and the gap between the two is where an overclaim would sit:
+
+- **No Temporary Works Co-ordinator and no Temporary Works Supervisor is
+  appointed.** Nothing may write "our Temporary Works Co-ordinator" or name a
+  person in either role. Under Models A and B the project TWC is the
+  Principal Contractor's; under Model C one is appointed per project, using
+  Appendix A of the procedure.
+- **Recognised TWC training is not held.** Temporary works general awareness
+  is (CITB Site Safety Plus, 30 December 2026, valid to 31 December 2031).
+  Awareness is not co-ordinator training and is never offered as though it
+  were.
+- **The insurance position for a co-ordination appointment is unconfirmed.**
+  The PI cover insures a consultant; whether it answers a TWC appointment has
+  not been put to the broker. It belongs in the same call as the Model C
+  works-contract cover, not a second one. Owner: Justin Nseya.
+
+**The status lives in ONE place**, `TEMPORARY_WORKS` in
+`shared/constants.js`, and `temporaryWorksBrief()` builds the paragraph all
+thirty-eight agents inherit. `practitioner.test.mjs` checks the briefs
+against that record **in both directions** and was proved to pass green with
+the procedure flipped back to unsigned — which is the lesson the accreditation
+record taught twice, applied here before it had to be learned a third time.
+Moving the position either way is one edit in `shared/constants.js`.
+
+**These three roles are never CDM 2015 duty-holders.** The Designated
+Individual, Temporary Works Co-ordinator and Temporary Works Supervisor are
+BS 5975 management roles. Holding one transfers no statutory duty, and
+nothing may let a supplier line read as a Principal Contractor or Principal
+Designer appointment.
+
 ### The entity
 
 **JNN GLOBAL LTD**, company number 15405437, registered office Groupe Nseya
