@@ -114,7 +114,23 @@ rich([{ t: "Equipment is issued to fit the person, not the average. ", b: true }
 
 h2("4.4 Competence and training");
 p("Records are kept for every person working for the company of: CSCS or equivalent card and its expiry, site safety training, first aid, asbestos awareness, and any site-specific or client-specific requirement. A person does not attend a site without the card that site requires. Training needs are reviewed annually and on every change of role.");
-fillIn("[List the cards and certificates actually held, with expiry dates. Where one is not yet held, say so and give the booked date. Do not list a qualification that has not been awarded — it is checkable in minutes.]");
+// NOT A NEW NUMBERED SECTION. The next heading is already 4.5, and adding a
+// second 4.5 renumbers every section after it or prints two. The record
+// belongs inside 4.4 in any case: that section says records are kept, and
+// this is the record.
+rich([
+  { t: "What is held today. ", b: true },
+  { t: "Justin Ngolu Nseya MCIOB, Managing Director, Chartered Member of the Chartered Institute of Building. CITB Site Safety Plus courses completed 30 December 2026, certificates held by the company and produced on request:" },
+]);
+table([52, 48], ["Course", "Status"], [
+  ["Temporary works general awareness", "Held. Valid to 31 December 2031."],
+  ["Fire safety in buildings", "Held. Valid to 31 December 2031."],
+  ["Fire safety awareness in construction and the built environment", "Held. Valid to 31 December 2031."],
+  ["Director's Role for Health and Safety — PRE-COURSE eLEARNING ONLY",
+   "Held, and valid for 12 months only, to 30 December 2027. This is the prerequisite for the Director's Role for Health and Safety course and must be presented to the trainer delivering it. The DRHS course itself has NOT been taken and the qualification is NOT held."],
+]);
+note("The last row is written at that length on purpose. \"Director's Role for Health and Safety\" names both the pre-course eLearning and the course itself, and a training matrix that records the first under the name of the second claims a qualification that has not been awarded. It is checkable in minutes, and the two carry different expiry periods — five years against twelve months — so the error also hides a renewal date.");
+fillIn("Still to record here: CSCS or equivalent card and its expiry, first aid, asbestos awareness, and any site-specific requirement. Record each as held with its expiry, or as not held. Owner: Justin Ngolu Nseya.");
 
 h2("4.5 Lone working");
 p("Most site attendance is by one person. Before each visit the expected arrival and departure times and the site contact are recorded and shared with [named person or arrangement]. Contact is made on arrival and on leaving. If contact is not made within [30] minutes of the expected departure time, [named person] telephones the site contact and then the emergency services if the person cannot be reached. A charged mobile telephone is carried at all times.");
