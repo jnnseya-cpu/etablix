@@ -16,9 +16,9 @@ const {
   HeadingLevel, AlignmentType, BorderStyle, PageBreak, Header, Footer, PageNumber,
   TableOfContents, LevelFormat, PageOrientation,
 } = D;
-const C = require("/home/user/etablix/business/tender/er-content.cjs");
-const S = require("/home/user/etablix/business/tender/er-spec.cjs");
-const B = require("/home/user/etablix/business/tender/er-revb.cjs");
+const C = require(path.join(__dirname, "er-content.cjs"));
+const S = require(path.join(__dirname, "er-spec.cjs"));
+const B = require(path.join(__dirname, "er-revb.cjs"));
 
 const INK = "14181D", GOLD = "9C7A3C", SLATE = "5B6672", RED = "C0392B", PAPER = "F2EFE7";
 const W = 9020;                                    // usable width, A4 portrait, 1440 margins
@@ -170,7 +170,7 @@ doc.push(table(pw, [
   hdr(pw, ["Criterion", "Requirement", "How it is verified"]),
   ...S.perf.map((r) => new TableRow({ children: r.map((v, i) => cell(v, { w: pw[i], bold: i === 0, size: 16 })) }))]));
 
-fs.writeFileSync("/home/user/etablix/business/tender/_doc.json", JSON.stringify({ ok: true }));
+fs.writeFileSync(path.join(__dirname, "_doc.json"), JSON.stringify({ ok: true }));
 module.exports = { doc, p, h1, h2, cell, table, hdr, W, INK, GOLD, SLATE, RED, PAPER, F, D };
 
 // ── 7 onwards, and assembly
@@ -380,6 +380,6 @@ const document = new Doc2({
   }],
 });
 Pk.toBuffer(document).then((b) => {
-  fs.writeFileSync("/home/user/etablix/business/tender/ETABLIX-ER-P2-Modular-Accommodation.docx", b);
+  fs.writeFileSync(path.join(__dirname, "ETABLIX-ER-P2-Modular-Accommodation.docx"), b);
   console.log("written:", (b.length / 1024).toFixed(0), "KB ·", doc.length + more.length, "body elements");
 });

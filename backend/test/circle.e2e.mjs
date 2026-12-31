@@ -34,7 +34,21 @@ async function viewToken() {
   _vt = (await res.json()).token;
   return _vt;
 }
-const PACK = process.env.PACK || "/home/user/etablix/diagnostic-test/northreach";
+/*
+ * RESOLVED FROM THIS FILE, NOT FROM THE MACHINE IT WAS WRITTEN ON.
+ *
+ * This read "/home/user/etablix/diagnostic-test/northreach" — an absolute
+ * path to the sandbox the test was authored in. The fixture is tracked in
+ * this repository (20 files), so the test passed wherever that sandbox
+ * existed and threw ENOENT everywhere else.
+ *
+ * On the deploy host the checkout is /opt/etablix, so circle.e2e has NEVER
+ * passed there. It refused the gate on 28 December and again on 31 December,
+ * and both times the failure was read as part of a server-death problem that
+ * was real but separate. A hard-coded home directory is invisible to the
+ * person who has that home directory, which is always the person who wrote it.
+ */
+const PACK = process.env.PACK || path.resolve(import.meta.dirname, "../../diagnostic-test/northreach");
 let pass = 0, fail = 0;
 const ok = (c, m, x) => { c ? (pass++, console.log("  ✓ " + m)) : (fail++, console.log("  ✗ " + m + (x ? "  → " + JSON.stringify(x).slice(0, 260) : ""))); };
 const J = async (r) => { const t = await r.text(); try { return JSON.parse(t); } catch { return { _raw: t.slice(0, 200) }; } };

@@ -13,11 +13,11 @@ const D = require((() => {
 })());
 const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, ShadingType,
         HeadingLevel, BorderStyle, PageBreak, Header, Footer, PageNumber, TableOfContents, AlignmentType } = D;
-const C = require("/home/user/etablix/business/tender/p5-content.cjs");
-const S = require("/home/user/etablix/business/tender/p5-spec.cjs");
-const E = require("/home/user/etablix/business/tender/p5-extra.cjs");
-const M = require("/home/user/etablix/business/tender/p5-commercial.cjs");
-const Z = require("/home/user/etablix/business/tender/p5-close.cjs");
+const C = require(path.join(__dirname, "p5-content.cjs"));
+const S = require(path.join(__dirname, "p5-spec.cjs"));
+const E = require(path.join(__dirname, "p5-extra.cjs"));
+const M = require(path.join(__dirname, "p5-commercial.cjs"));
+const Z = require(path.join(__dirname, "p5-close.cjs"));
 
 const INK="14181D", GOLD="9C7A3C", SLATE="5B6672", RED="C0392B", PAPER="F2EFE7", TINT="EFE6D2", WARN="F6E9E6";
 const W = 9020, F = "Arial";
@@ -262,6 +262,6 @@ const document = new Document({
   }],
 });
 Packer.toBuffer(document).then((buf) => {
-  fs.writeFileSync("/home/user/etablix/business/tender/ETABLIX-ER-P5-FM-and-Operation.docx", buf);
+  fs.writeFileSync(path.join(__dirname, "ETABLIX-ER-P5-FM-and-Operation.docx"), buf);
   console.log(`written: ${Math.round(buf.length / 1024)} KB · ${doc.length} body elements`);
 });

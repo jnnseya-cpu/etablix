@@ -371,5 +371,50 @@ console.log("\n=== and the positions that must never quietly become offerable ==
      'named "Prime Service Contractor" and never "Principal" — one word from a CDM statutory role several clients hold themselves', prime?.name);
 }
 
+console.log("\n=== nothing is pinned to the machine it was written on ===\n");
+/*
+ * A HARD-CODED HOME DIRECTORY IS INVISIBLE TO THE PERSON WHO HAS IT.
+ *
+ * circle.e2e.mjs read PACK from "/home/user/etablix/diagnostic-test/northreach"
+ * — an absolute path into the sandbox it was authored in. The fixture is
+ * tracked in this repository, so the test passed wherever that directory
+ * happened to exist and threw ENOENT everywhere else. On the deploy host the
+ * checkout is /opt/etablix, so it had NEVER passed there.
+ *
+ * It refused the gate on 28 December and again on 31 December. Both times the
+ * failure was attributed to a shared server dying mid-run, which was a real
+ * and separate fault. Two causes with one symptom is how four days go.
+ *
+ * Eight document builders under business/tender/ had the same path in 32
+ * places and could only ever be run by one person on one machine.
+ *
+ * This is cheap to check and impossible to notice by eye, which is the whole
+ * argument for checking it.
+ */
+{
+  const repoRoot = path.resolve(here, "../..");
+  const HOMEISH = /(["'`])\/(?:home|Users)\/[A-Za-z0-9._-]+\//;
+  const offenders = [];
+  const walk = (dir) => {
+    if (!fs.existsSync(dir)) return;
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const f = path.join(dir, e.name);
+      if (e.name === "node_modules" || e.name === ".git") continue;
+      if (e.isDirectory()) { walk(f); continue; }
+      if (!/\.(mjs|js|cjs|sh|json)$/.test(e.name)) continue;
+      const src = fs.readFileSync(f, "utf8");
+      // Comments explaining the rule quote the path on purpose.
+      const code = src.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^[ \t]*(\/\/|#).*$/gm, " ");
+      if (HOMEISH.test(code)) offenders.push(path.relative(repoRoot, f));
+    }
+  };
+  for (const d of ["backend", "shared", "frontend", "deploy", "business", "content"]) {
+    walk(path.join(repoRoot, d));
+  }
+  ok(offenders.length === 0,
+     "no file hard-codes a home directory — a path under /home or /Users works only on the machine it was written on, and the person who wrote it is the one person who cannot see that",
+     offenders.join(", "));
+}
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

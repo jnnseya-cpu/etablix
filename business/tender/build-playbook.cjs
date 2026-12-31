@@ -16,8 +16,8 @@ const {
   Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, ShadingType,
   HeadingLevel, BorderStyle, PageBreak, Header, Footer, PageNumber, TableOfContents, AlignmentType,
 } = D;
-const A = require("/home/user/etablix/business/tender/playbook-content.cjs");
-const B = require("/home/user/etablix/business/tender/playbook-consolidation.cjs");
+const A = require(path.join(__dirname, "playbook-content.cjs"));
+const B = require(path.join(__dirname, "playbook-consolidation.cjs"));
 
 const INK = "14181D", GOLD = "9C7A3C", SLATE = "5B6672", RED = "C0392B", PAPER = "F2EFE7", TINT = "EFE6D2";
 const W = 9020, F = "Arial";
@@ -310,7 +310,7 @@ const document = new Document({
 });
 
 Packer.toBuffer(document).then((buf) => {
-  const out = "/home/user/etablix/business/tender/ETABLIX-Procurement-and-Consolidation-Playbook.docx";
+  const out = path.join(__dirname, "ETABLIX-Procurement-and-Consolidation-Playbook.docx");
   fs.writeFileSync(out, buf);
   console.log(`written: ${Math.round(buf.length / 1024)} KB · ${doc.length} body elements`);
 });

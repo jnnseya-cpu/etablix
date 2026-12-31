@@ -1,8 +1,9 @@
+const path = require("path");
 const fs = require("fs");
 const D = require(process.env.DOCX);
 const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, ShadingType,
         HeadingLevel, AlignmentType, BorderStyle, Header, Footer, PageNumber, PageBreak } = D;
-const G = require("/home/user/etablix/business/tender/gap-register.cjs").gaps;
+const G = require(path.join(__dirname, "gap-register.cjs")).gaps;
 const INK="14181D", GOLD="9C7A3C", SLATE="5B6672", RED="C0392B", PAPER="F2EFE7", F="Arial", W=9020;
 const b={top:{style:BorderStyle.SINGLE,size:2,color:"D5D5D5"},bottom:{style:BorderStyle.SINGLE,size:2,color:"D5D5D5"},
          left:{style:BorderStyle.SINGLE,size:2,color:"D5D5D5"},right:{style:BorderStyle.SINGLE,size:2,color:"D5D5D5"}};
@@ -72,5 +73,5 @@ const doc=new Document({creator:"ETABLIX",title:"Gap register — ER P2 Rev A",
     children:[new TextRun({text:"Page ",font:F,size:15,color:SLATE}),new TextRun({children:[PageNumber.CURRENT],font:F,size:15,color:SLATE}),
               new TextRun({text:" of ",font:F,size:15,color:SLATE}),new TextRun({children:[PageNumber.TOTAL_PAGES],font:F,size:15,color:SLATE})]})]})},
   children:kids}]});
-Packer.toBuffer(doc).then(x=>{fs.writeFileSync("/home/user/etablix/business/tender/ETABLIX-ER-P2-gap-register.docx",x);
+Packer.toBuffer(doc).then(x=>{fs.writeFileSync(path.join(__dirname, "ETABLIX-ER-P2-gap-register.docx"),x);
  console.log("gap register written:",(x.length/1024).toFixed(0),"KB");});

@@ -13,10 +13,10 @@ const D = require((() => {
 })());
 const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, ShadingType,
         HeadingLevel, BorderStyle, PageBreak, Header, Footer, PageNumber, TableOfContents, AlignmentType } = D;
-const C = require("/home/user/etablix/business/tender/p3-content.cjs");
-const S = require("/home/user/etablix/business/tender/p3-spec.cjs");
-const E = require("/home/user/etablix/business/tender/p3-extra.cjs");
-const Z = require("/home/user/etablix/business/tender/p3-close.cjs");
+const C = require(path.join(__dirname, "p3-content.cjs"));
+const S = require(path.join(__dirname, "p3-spec.cjs"));
+const E = require(path.join(__dirname, "p3-extra.cjs"));
+const Z = require(path.join(__dirname, "p3-close.cjs"));
 
 const INK="14181D", GOLD="9C7A3C", SLATE="5B6672", RED="C0392B", PAPER="F2EFE7", TINT="EFE6D2", WARN="F6E9E6";
 const W = 9020, F = "Arial";
@@ -226,6 +226,6 @@ const document = new Document({
   }],
 });
 Packer.toBuffer(document).then((buf) => {
-  fs.writeFileSync("/home/user/etablix/business/tender/ETABLIX-ER-P3-Kitchen.docx", buf);
+  fs.writeFileSync(path.join(__dirname, "ETABLIX-ER-P3-Kitchen.docx"), buf);
   console.log(`written: ${Math.round(buf.length / 1024)} KB · ${doc.length} body elements`);
 });
