@@ -64,8 +64,19 @@ say() { echo "[$(date -Is)] $*" | tee -a "$LOG"; }
 EXCL=${ETABLIX_EXCLUSIVE_LOCK:-/run/etablix-deploy-exclusive.lock}
 if [ -z "${ETABLIX_DEPLOY_HOLDS_LOCK:-}" ] && command -v flock >/dev/null 2>&1; then
   export ETABLIX_DEPLOY_HOLDS_LOCK=1
-  flock -n -E 75 "$EXCL" "$0" "$@"
-  rc=$?
+  # `cmd; rc=$?` IS WRONG UNDER set -e, WHICH THIS SCRIPT USES.
+  #
+  # set -euo pipefail is on at the top. A bare `flock ...` that returns 75
+  # aborts the script THERE, before rc is ever read — so a deploy blocked by
+  # the lock exited silently with status 75 and printed nothing at all. On the
+  # host that looked like deploy.sh doing nothing and returning instantly.
+  #
+  # Second time this guard has been broken by the same kind of mistake: the
+  # first version used `exec flock`, which made the refusal unreachable. Both
+  # were caught by running it, neither by reading it. `|| rc=$?` keeps the
+  # failure inside a compound command, which is where set -e leaves it alone.
+  rc=0
+  flock -n -E 75 "$EXCL" "$0" "$@" || rc=$?
   if [ "$rc" -eq 75 ]; then
     echo "[$(date -Is)] another deploy is already running (holds $EXCL) — nothing to do." | tee -a "$LOG"
     exit 0
