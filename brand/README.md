@@ -56,15 +56,19 @@ deployment. Owner: Justin Nseya. By: 26 November 2026.
 **And the domain reads "Nseya Group", not "Groupe Nseya".** That was noted and
 not acted on, because a domain is not evidence of a renaming.
 
-**It turned out to be evidence of something else.** Director's statement,
-31 December 2026: Nseya Group Construction is a registered company and JNN
-GLOBAL LTD belongs to it. The domain was reading the parent's name correctly
-while this file was enforcing the brand's. What is still missing is the only
-part that matters to a reader: the parent's registered name as Companies House
-holds it, its company number, and whether JNN GLOBAL LTD is its subsidiary or
-a sister company under common control. Recorded in `CLAUDE.md` when known;
-until then nothing names the parent, and `brand-naming.test.mjs` continues to
-refuse the endorsement form on every published surface. Owner: Justin Nseya.
+**It turned out to be evidence of the trading name.** Director's statement,
+31 December 2026: NSEYA Group Construction is a **trading name of JNN GLOBAL
+LTD**, company 15405437, and ETABLIX sits within it. There is no parent
+company. The domain was reading the house trading name correctly while this
+file enforced a different word order for the same thing.
+
+So the open item is not a company number — there is no company to number. It
+is which single published form the director wants, applied everywhere at once,
+and whether the registered office building name moves with it or stays as
+Companies House records it. Both are in `CLAUDE.md`. Until they are answered
+the files keep the present form, because a fourth variant appearing while the
+third is being decided is the failure this file exists to record. Owner:
+Justin Nseya.
 
 ## The site does not name the second trading name
 

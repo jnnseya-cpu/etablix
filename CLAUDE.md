@@ -500,44 +500,65 @@ regards" at the bottom, the carve-out does not apply to it.
 The strapline is **"a Groupe Nseya brand"**. Director's decision, 25 November
 2026, on new artwork supplied the same day.
 
-**A PARENT COMPANY EXISTS, AND ITS NUMBER IS NOT YET RECORDED.** Director's
-statement, 31 December 2026: **Nseya Group Construction is a registered
-company** and JNN GLOBAL LTD belongs to it. This section said the opposite
-until that date — "one legal entity, no group, no holding company and no
-subsidiary" — so all thirty-eight agents were instructed to deny a group that
-exists. That denial is withdrawn.
+**THERE IS STILL ONE LEGAL ENTITY. NSEYA GROUP CONSTRUCTION IS A THIRD
+TRADING NAME, NOT A PARENT.** Director's statement, 31 December 2026:
+JNN GLOBAL LTD, company number 15405437, is the registered company;
+**NSEYA Group Construction is a trading name of it**, and ETABLIX sits within
+that identity.
 
-**Nothing publishes the relationship yet, and that is not hesitancy.** The
-whole argument of this section is that a name which does not resolve at
-Companies House is where a serious reader stops. Writing "part of Nseya Group
-Construction" on a page without the parent's registered number and exact
-registered name reproduces that failure under a different name, and a
-prequalification answer naming a parent is a declaration. Companies House is
-not reachable from a build session, so until the following are recorded here,
-no page, document, brief or questionnaire answer may name the parent or
-describe ETABLIX or JNN GLOBAL LTD as part of anything:
+**This was recorded wrongly earlier the same day and the error is kept here
+rather than tidied away.** On a first reading the answer was taken to mean a
+parent company existed, and this section was rewritten to say so — "a parent
+company exists and its number is not yet recorded". It does not exist. There
+is no holding company and no subsidiary, exactly as this section said before,
+and the correction cost nothing only because the rule below stopped anything
+being published in the hours in between. That is the rule earning its keep: a
+wrong entity claim reached the standing instructions and reached no reader.
 
-- the parent's **exact registered name** as Companies House holds it;
-- its **company number**;
-- the **relationship** — whether JNN GLOBAL LTD is a subsidiary of it, or the
-  two are commonly controlled sister companies, because "part of" means
-  different things and only one of them is a group structure.
+**So the three trading names of JNN GLOBAL LTD are:**
 
-Owner: Justin Nseya. Until then the published strapline stays **"a Groupe
-Nseya brand"**, which claims a brand and not a parent, and is therefore the
-one form that is safe whichever way the three facts above come back.
+| Trading name | What it is for |
+|---|---|
+| **NSEYA Group Construction** | the house identity the other two sit within |
+| **ETABLIX** | site services |
+| **JNseya Construction Consultant** | construction consultancy, EPC and subcontract support |
 
-**"a … company" is still never used on a page**, because it asserts the parent
-in the exact words that send a reader to Companies House, and the reader
-cannot yet be given a number to find. ETABLIX remains a trading name of JNN
-GLOBAL LTD, not a subsidiary of anything, so "brand" stays accurate for
-ETABLIX itself however the parent question resolves.
+None of them is a company. A trading name is not a legal person, it does not
+appear at Companies House as an entity, and it can neither own nor be owned by
+another trading name. "ETABLIX is part of NSEYA Group Construction" is a
+statement about brand architecture inside one company and it is true; "ETABLIX
+is part of the NSEYA Group Construction **group**", or anything that invites a
+reader to look up NSEYA Group Construction as a company, is false and is the
+failure this whole section exists to prevent.
 
-**And the word order is "Groupe Nseya", matching the registered office** at
-Groupe Nseya House. Not "Nseya Groupe", not "Nseya Group" — on the published
-pages, and until the parent's registered name is recorded above. If that name
-turns out to be "Nseya Group Construction", the word order in this rule is
-what changes, and it changes here before it changes in any file. Two lockups were
+**What is still open, and why nothing on the site has moved.** The published
+strapline reads "a Groupe Nseya brand" — a different word order and a
+different name from the one the director has now given twice. Changing it
+touches 22 public pages, the generated blog banner, 54 files carrying the
+present form, and the designer brief. Before it moves, two facts are needed:
+
+- the **exact published form** wanted — "a NSEYA Group Construction brand",
+  or ETABLIX shown as part of it, or something else;
+- whether the **registered office building name changes with it**. The office
+  is recorded at Companies House as Groupe Nseya House, and an address is not
+  a brand: it may stay as it is while the trading name differs, and that is a
+  normal thing rather than an inconsistency to fix.
+
+Owner: Justin Nseya. Until both are recorded, the site keeps the present form
+rather than acquiring a fourth variant of the name.
+
+**"a … company" is never used on a page, in any word order.** It asserts a
+parent entity above JNN GLOBAL LTD and there is none. ETABLIX is a trading
+name, not a subsidiary, so "brand" is accurate and "company" is not — and
+that is unchanged by NSEYA Group Construction, which is a trading name on the
+same footing.
+
+**The published word order is "Groupe Nseya" until the two facts above are
+recorded**, matching the registered office at Groupe Nseya House. The
+director's own form is "NSEYA Group Construction", so this rule is the thing
+that changes next — here first, then in the files, and not the other way
+round. What it must never do is permit both at once: two orders in circulation
+is the state this section was written to end. Two lockups were
 supplied on 25 November and they differed from each other by one letter —
 Groupe against Group — which is how quickly a fourth and fifth form of the name
 appear once one is allowed to vary.

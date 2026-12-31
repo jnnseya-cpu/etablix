@@ -54,24 +54,32 @@ disagree with the page it sits on.
 3. The two brand hex values as the designer intends them, so they can be set
    once in the stylesheet rather than sampled.
 
-## The group is real. Answered 31 December 2026.
+## Answered 31 December 2026: it is a trading name, not a group.
 
-**This section asked the question and the director has answered it: Nseya
-Group Construction is a registered company, and JNN GLOBAL LTD belongs to
-it.** So the artwork was not inventing a parent; it was naming one this
-brief did not know existed.
+**This section asked the question and the director has answered it.** NSEYA
+Group Construction is a **trading name of JNN GLOBAL LTD**, company 15405437 —
+the same single company — and ETABLIX sits within that identity. There is no
+parent company, no holding company and no subsidiary, which is what this brief
+assumed all along.
 
-That does not make the lockup approvable yet, and the reason is the same one
-this whole document is about. The endorsement line sends a procurement officer
-to Companies House, and we cannot yet give them the parent's registered name
-as the register holds it, its company number, or whether JNN GLOBAL LTD is its
-subsidiary or its sister company under common control. Those three are
-recorded in CLAUDE.md when known, and the artwork is approved after that, not
-before. Owner: Justin Nseya.
+**So the artwork named something real and described it wrongly.** "a Nseya
+Group Construction **company**" asserts a corporate parent that does not
+exist. The name was right and the noun was not, and the noun is the whole of
+the problem: it is the word that sends a procurement officer to Companies
+House to look up an entity they will not find.
 
-Until then the published form stays "a Groupe Nseya brand", which claims a
-brand rather than a parent and is the one wording that is safe whichever way
-the three facts come back.
+**What the artwork still needs before approval** is not a company number — no
+number exists, because there is no company to number. It is the published form
+the director wants, in one word order, applied everywhere at once. "a NSEYA
+Group Construction brand" is a true sentence. So is showing ETABLIX as part of
+NSEYA Group Construction, provided the footer resolves both to JNN GLOBAL LTD
+and its number, which it already does. Either is approvable; having both in
+circulation is not. Owner: Justin Nseya.
+
+Until that is recorded in CLAUDE.md the published form stays "a Groupe Nseya
+brand", not because it is preferred but because a fourth variant of the name
+appearing while the third is being decided is the exact failure this document
+was opened to stop.
 
 ## What a rename still costs, once the facts are in It
 would mean the registered office building name, 54 files, the professional
