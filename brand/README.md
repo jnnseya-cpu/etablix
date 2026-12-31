@@ -53,12 +53,18 @@ has **not** been loaded. A footer link on 18 pages that returns nothing is a
 worse fault than no link, so it is checked in a browser before the next
 deployment. Owner: Justin Nseya. By: 26 November 2026.
 
-**And the domain reads "Nseya Group", not "Groupe Nseya".** That is noted, not
-acted on. The enforced form is "Groupe Nseya", matching the registered office
-at Groupe Nseya House and 54 files, and a domain is not evidence of a renaming
-— but if the group is genuinely "Nseya Group", the registered office building
-name, the professional indemnity certificate and a Companies House check move
-with it, and the rule in `CLAUDE.md` changes before the files do, not after.
+**And the domain reads "Nseya Group", not "Groupe Nseya".** That was noted and
+not acted on, because a domain is not evidence of a renaming.
+
+**It turned out to be evidence of something else.** Director's statement,
+31 December 2026: Nseya Group Construction is a registered company and JNN
+GLOBAL LTD belongs to it. The domain was reading the parent's name correctly
+while this file was enforcing the brand's. What is still missing is the only
+part that matters to a reader: the parent's registered name as Companies House
+holds it, its company number, and whether JNN GLOBAL LTD is its subsidiary or
+a sister company under common control. Recorded in `CLAUDE.md` when known;
+until then nothing names the parent, and `brand-naming.test.mjs` continues to
+refuse the endorsement form on every published surface. Owner: Justin Nseya.
 
 ## The site does not name the second trading name
 

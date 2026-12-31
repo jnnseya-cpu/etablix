@@ -500,16 +500,44 @@ regards" at the bottom, the carve-out does not apply to it.
 The strapline is **"a Groupe Nseya brand"**. Director's decision, 25 November
 2026, on new artwork supplied the same day.
 
-**"a … company" is never used, in any word order.** It asserts a parent entity.
-There is one legal entity — JNN GLOBAL LTD, company 15405437 — with no group,
-no holding company and no subsidiary. An endorsement line sends a procurement
-officer to Companies House looking for the endorser, and the one thing this
-business has already learned the hard way is that a name which does not resolve
-there is where a serious reader stops. ETABLIX is a trading name, not a
-subsidiary, so "brand" is accurate and "company" is not.
+**A PARENT COMPANY EXISTS, AND ITS NUMBER IS NOT YET RECORDED.** Director's
+statement, 31 December 2026: **Nseya Group Construction is a registered
+company** and JNN GLOBAL LTD belongs to it. This section said the opposite
+until that date — "one legal entity, no group, no holding company and no
+subsidiary" — so all thirty-eight agents were instructed to deny a group that
+exists. That denial is withdrawn.
+
+**Nothing publishes the relationship yet, and that is not hesitancy.** The
+whole argument of this section is that a name which does not resolve at
+Companies House is where a serious reader stops. Writing "part of Nseya Group
+Construction" on a page without the parent's registered number and exact
+registered name reproduces that failure under a different name, and a
+prequalification answer naming a parent is a declaration. Companies House is
+not reachable from a build session, so until the following are recorded here,
+no page, document, brief or questionnaire answer may name the parent or
+describe ETABLIX or JNN GLOBAL LTD as part of anything:
+
+- the parent's **exact registered name** as Companies House holds it;
+- its **company number**;
+- the **relationship** — whether JNN GLOBAL LTD is a subsidiary of it, or the
+  two are commonly controlled sister companies, because "part of" means
+  different things and only one of them is a group structure.
+
+Owner: Justin Nseya. Until then the published strapline stays **"a Groupe
+Nseya brand"**, which claims a brand and not a parent, and is therefore the
+one form that is safe whichever way the three facts above come back.
+
+**"a … company" is still never used on a page**, because it asserts the parent
+in the exact words that send a reader to Companies House, and the reader
+cannot yet be given a number to find. ETABLIX remains a trading name of JNN
+GLOBAL LTD, not a subsidiary of anything, so "brand" stays accurate for
+ETABLIX itself however the parent question resolves.
 
 **And the word order is "Groupe Nseya", matching the registered office** at
-Groupe Nseya House. Not "Nseya Groupe", not "Nseya Group". Two lockups were
+Groupe Nseya House. Not "Nseya Groupe", not "Nseya Group" — on the published
+pages, and until the parent's registered name is recorded above. If that name
+turns out to be "Nseya Group Construction", the word order in this rule is
+what changes, and it changes here before it changes in any file. Two lockups were
 supplied on 25 November and they differed from each other by one letter —
 Groupe against Group — which is how quickly a fourth and fifth form of the name
 appear once one is allowed to vary.

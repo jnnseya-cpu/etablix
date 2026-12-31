@@ -54,10 +54,26 @@ disagree with the page it sits on.
 3. The two brand hex values as the designer intends them, so they can be set
    once in the stylesheet rather than sampled.
 
-## If the group really is being renamed
+## The group is real. Answered 31 December 2026.
 
-If "Nseya Group Construction" is meant to become the actual group name rather
-than a strapline, say so and stop — that is a different and much larger job. It
+**This section asked the question and the director has answered it: Nseya
+Group Construction is a registered company, and JNN GLOBAL LTD belongs to
+it.** So the artwork was not inventing a parent; it was naming one this
+brief did not know existed.
+
+That does not make the lockup approvable yet, and the reason is the same one
+this whole document is about. The endorsement line sends a procurement officer
+to Companies House, and we cannot yet give them the parent's registered name
+as the register holds it, its company number, or whether JNN GLOBAL LTD is its
+subsidiary or its sister company under common control. Those three are
+recorded in CLAUDE.md when known, and the artwork is approved after that, not
+before. Owner: Justin Nseya.
+
+Until then the published form stays "a Groupe Nseya brand", which claims a
+brand rather than a parent and is the one wording that is safe whichever way
+the three facts come back.
+
+## What a rename still costs, once the facts are in It
 would mean the registered office building name, 54 files, the professional
 indemnity certificate (which records *JNseya Construction Consultant*, singular,
 no "and", no "s") and a Companies House check all have to move together, and
