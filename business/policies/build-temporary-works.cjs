@@ -197,6 +197,16 @@ table([34, 66], ["Role", "Expected training and experience"], [
 ]);
 p("Training currency is reviewed at each annual review of this procedure and before any appointment is made.");
 
+h2("10.1 What is held today");
+table([44, 56], ["Person and training", "Status"], [
+  ["Justin Ngolu Nseya MCIOB — Temporary works general awareness, CITB Site Safety Plus",
+   "Completed 30 December 2026. Valid to 31 December 2031. Certificate held by the company and produced on request."],
+  ["Justin Ngolu Nseya MCIOB — Temporary Works Co-ordinator",
+   "Not held. See section 11.3."],
+  ["Temporary Works Supervisor", "Nobody holds it, and nobody is appointed to the role."],
+]);
+note("Awareness training is not co-ordinator training and is not offered as though it were. It establishes that the Designated Individual understands the standard, the categories and the permit regime well enough to maintain this procedure and to judge a supplier's arrangements. It does not qualify anybody to co-ordinate temporary works on a site, and section 3.2 does not rely on it for that.");
+
 /* 11 ---------------------------------------------------------------- */
 pageBreak();
 h1("11. What is not yet in place");
@@ -209,9 +219,14 @@ h2("11.2 No Temporary Works Co-ordinator is appointed");
 p("No person holds a Temporary Works Co-ordinator or Temporary Works Supervisor appointment in this company. Under Models A and B none is required, because the role sits with the appointed contractor. Under Model C one must be appointed, named and evidenced as competent before the first engagement commences.");
 fillIn("Trigger: before the first Model C appointment commences on or after 4 January 2027. Owner: Justin Ngolu Nseya.");
 
-h2("11.3 Temporary works training is not yet complete");
-p("Temporary works awareness training is in progress. Recognised Temporary Works Co-ordinator training is not yet held, and until it is, no Temporary Works Co-ordinator appointment is made under section 3.2 and no such role is offered to a client.");
-fillIn("Record the course, the provider and the date of each completion in the competence record, and update section 10. Owner: Justin Ngolu Nseya.");
+h2("11.3 Co-ordinator training is not held; awareness is");
+rich([
+  { t: "Temporary works general awareness is held ", b: true },
+  { t: "— CITB Site Safety Plus, completed 30 December 2026, valid to 31 December 2031, recorded at section 10.1. " },
+  { t: "Recognised Temporary Works Co-ordinator training is NOT held", b: true },
+  { t: ", and until it is, no Temporary Works Co-ordinator appointment is made under section 3.2 and no such role is offered to a client. Awareness is not co-ordinator training and the gap is stated rather than blurred." },
+]);
+fillIn("Trigger: Temporary Works Co-ordinator training before a Model C appointment relies on an ETABLIX co-ordinator. Record the course, the provider and the date at section 10.1 on completion. Owner: Justin Ngolu Nseya.");
 
 h2("11.4 The insurance position for a co-ordination role is unconfirmed");
 rich([
