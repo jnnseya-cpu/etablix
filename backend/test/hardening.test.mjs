@@ -490,9 +490,24 @@ console.log("\n=== the dependency fix that would have been a downgrade ===\n");
    * STREAMING reader, and extract.js uses wb.xlsx.load(buffer), which goes
    * through JSZip. Pinning the transitive versions clears all ten advisories
    * and keeps exceljs where it is.
+   *
+   * A PIN GOES STALE THE DAY AN ADVISORY RANGE EXTENDS OVER IT, which is the
+   * case this list exists to surface rather than absorb. glob was pinned at
+   * 14.0.9 on 23 December; on 31 December GHSA-ph72-6qx5-m2gq and
+   * GHSA-w4g8-mp59-hhc3 were published against 9.2.0 - 15.0.13, so the pin
+   * itself was inside the affected range and the deploy gate had been
+   * refusing every five minutes since. Moved to 15.0.20, a major bump of a
+   * transitive dependency of exceljs's archiver, which is why the exceljs
+   * assertion below and the full suite are the check rather than the audit
+   * exit code alone.
+   *
+   * minimatch is pinned for the same reason and was added the same day:
+   * archiver reaches it through two paths at different versions, and only an
+   * override reaches both.
    */
   const pkg = JSON.parse(read("package.json"));
-  for (const [name, want] of [["unzipper", "0.12.5"], ["qs", "6.17.2"], ["uuid", "11.1.1"], ["glob", "14.0.9"]]) {
+  for (const [name, want] of [["unzipper", "0.12.5"], ["qs", "6.17.2"], ["uuid", "11.1.1"],
+                              ["glob", "15.0.20"], ["minimatch", "11.0.31"]]) {
     ok(String(pkg.overrides?.[name] || "").includes(want),
        `${name} is pinned past its advisory (${pkg.overrides?.[name] || "absent"})`);
   }
