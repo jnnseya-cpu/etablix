@@ -102,6 +102,46 @@ for t in $SUITES; do
       grep -Eo '[0-9]+ (passed|full circles)' "$LOGS/$t.log" | tail -1
     fi
   else
+    # THE SHARED SERVER DIES AND EVERY SUITE AFTER IT IS BLAMED.
+    #
+    # All 22 e2e suites talk to ONE server, started once above. When that
+    # process goes, each remaining suite fails with ECONNREFUSED on its own
+    # port and this line names the SUITE — so the report reads "seo.e2e
+    # FAILED", its log contains nothing but connection errors, and the actual
+    # cause sits unread in server.log.
+    #
+    # That cost four days. On the deploy host the gate refused on
+    # pipeline.e2e, then draft-shapes.e2e, then circle.e2e, then
+    # run-resume.e2e, then seo.e2e — five different suites, none of which was
+    # broken, every one of them simply the one running when the server went.
+    # Each time the suite was investigated and the server was not.
+    #
+    # So the first thing checked on a failure is whether the server is still
+    # alive, and if it is not, that is reported INSTEAD of the suite, with the
+    # end of its log. A test runner that blames the wrong file sends somebody
+    # to read the wrong file.
+    if ! kill -0 "$SRV" 2>/dev/null; then
+      echo "SERVER DIED — not this suite's fault"
+      echo "  the shared server on port $PORT exited during $t, so this suite and every"
+      echo "  one after it fails with ECONNREFUSED. The suite is not the problem."
+      echo "  ---- last 25 lines of server.log ----"
+      tail -25 "$LOGS/server.log" 2>/dev/null | sed 's/^/  /'
+      # AN EMPTY LOG IS NOT AN ABSENCE OF EVIDENCE. A process that throws
+      # writes a stack; a process that is killed from outside writes nothing.
+      # So an empty server.log says the server did not fail, it was stopped —
+      # and on a shared host the usual reason is the OOM killer, which logs to
+      # the kernel ring buffer and not here.
+      if [ ! -s "$LOGS/server.log" ]; then
+        echo "  THE LOG IS EMPTY, which means the server did not crash — it was killed."
+        echo "  A crash writes a stack trace. Nothing written means the process was"
+        echo "  terminated from outside: out of memory, or a signal. Check:"
+        echo "    dmesg -T | grep -iE 'killed process|out of memory' | tail -5"
+        echo "    free -h   # and whether swap is configured"
+      fi
+      echo "  ---- full server log: $LOGS/server.log ----"
+      fail=1
+      break
+    fi
     echo "FAILED  → $LOGS/$t.log"; fail=1
   fi
   [ -n "$SOAKDIR" ] && { [ "${KEEP:-0}" = "1" ] || rm -rf "$SOAKDIR"; }
