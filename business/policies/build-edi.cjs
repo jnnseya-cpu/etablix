@@ -156,7 +156,7 @@ note("A policy on a wall is not a reasonable step. What is reasonable is judged 
 
 /* ---- 7 ---- */
 h1("7. Raising a concern");
-p("Any concern about discrimination, harassment, bullying or victimisation should be raised with the Managing Director, Justin Ngolu Nseya MCIOB, at [email] or [telephone].");
+p("Any concern about discrimination, harassment, bullying or victimisation should be raised with the Managing Director, Justin Ngolu Nseya MCIOB, at contact@etablix.com or +44 7493 216101.");
 rich([{ t: "Where the concern is about the Managing Director, ", b: true }, { t: "it should be raised with [an independent route — name a non-executive, a retained adviser, or an external HR or employment law provider]. A company with one director must name that alternative route, because a grievance procedure whose only destination is the person complained about is not a procedure." }]);
 fillIn("[Name the alternative route before issue. If none is retained, engage one — an external HR or employment law adviser on a call-off basis is inexpensive and this is the section an assessor tests.]");
 p("Concerns are taken seriously, handled confidentially so far as investigation allows, and answered. Where a concern is upheld, the company acts — up to and including ending an engagement or a supply relationship.");

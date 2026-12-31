@@ -188,5 +188,52 @@ const offer = read("frontend/public/what-we-offer.html");
 ok(!/Choose Prime Service Contractor when/i.test(offer),
    "the page no longer tells a reader when to choose it — that sentence was the offer");
 
+console.log("\n=== the commencement date is written in the tense the calendar is in ===\n");
+/*
+ * FOURTEEN SENTENCES ACROSS SIX PUBLIC SURFACES SAY THE MODEL "COMMENCES ON
+ * 4 JANUARY 2027", AND NOTHING COMPARES THAT TO THE CLOCK.
+ *
+ * They are correct today. On the day after the date they are still literally
+ * true and read as though the site has not been touched since — the same
+ * failure as the copyright line that said 2026 four days before 2027, which
+ * is guarded in brand-naming.test.mjs for the same reason: a dated statement
+ * nobody checks is a statement that goes wrong and does not know it.
+ *
+ * This does not write the replacement copy, because what it should say once
+ * delivery has started is a decision ("runs today", "has run since January",
+ * something about the first appointment) and not a find-and-replace. It
+ * fails the build on the day, with the surfaces listed, so somebody decides.
+ *
+ * It also cannot fire early: while the date is in the future the future
+ * tense is right, and the assertion passes without reading anything.
+ */
+{
+  const prime = DELIVERY_MODELS.find((m) => m.code === "C");
+  const commences = prime && prime.commencesFrom ? new Date(prime.commencesFrom + "T00:00:00Z") : null;
+  ok(Boolean(commences) && !Number.isNaN(commences.getTime()),
+     "Model C carries a commencement date to check against", prime && prime.commencesFrom);
+
+  if (commences && Date.now() >= commences.getTime()) {
+    // Written as a word list rather than the formatted date, so a page using
+    // "4 January 2027" and one using "4 JANUARY 2027" are both caught.
+    const FUTURE = /(commences?(?:\s+delivery)?\s+on|delivery\s+from|from)\s+4\s+january\s+2027/i;
+    const surfaces = [];
+    const walk = (dir) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const f = path.join(dir, e.name);
+        if (e.isDirectory()) walk(f);
+        else if (/\.(html|txt)$/.test(e.name)) surfaces.push(f);
+      }
+    };
+    walk(path.join(ROOT, "frontend/public"));
+    const stale = surfaces.filter((f) => FUTURE.test(fs.readFileSync(f, "utf8"))).map((f) => path.relative(ROOT, f));
+    ok(stale.length === 0,
+       `delivery under Model C began on ${prime.commencesFrom} and these surfaces still promise it in the future tense — decide what they should say now and say it`,
+       stale.join(", "));
+  } else {
+    ok(true, `the commencement date is still ahead (${prime.commencesFrom}), so the future tense is correct and nothing is checked`);
+  }
+}
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

@@ -247,7 +247,7 @@ rich([{ t: "Anyone — a worker, a supplier, a client's staff, a member of the p
 table([2600, 5700],
   ["Route", "Detail"],
   [
-    ["ETABLIX", "[email address] · [telephone]. Direct to the Managing Director, because there is no one else and pretending otherwise would be false."],
+    ["ETABLIX", "contact@etablix.com · +44 7493 216101. Direct to the Managing Director, because there is no one else and pretending otherwise would be false."],
     ["Modern Slavery and Exploitation Helpline", `${HELPLINE}. Independent, confidential, 24 hours. Run by the charity Unseen, not by government or by any employer.`],
     ["Police", "999 where a person is in immediate danger. 101 otherwise."],
     ["Gangmasters and Labour Abuse Authority", "For labour exploitation and labour abuse. Its enforcement remit extends across sectors, and a concern does not have to fall within its licensing scheme to be reported to it."],

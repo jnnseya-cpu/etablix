@@ -47,11 +47,11 @@ const d = B.doc({
   letter: true,
   letterhead: [
     "JNN GLOBAL LTD, trading as ETABLIX · Registered in England and Wales, company number " + COMPANY_NO,
-    "Registered office: [registered office address exactly as it appears at Companies House, including postcode]",
-    "[telephone] · [email] · etablix.com",
+    "Registered office: Groupe Nseya House, Kingstanding, Birmingham B44 8DJ, United Kingdom",
+    "+44 7493 216101 · contact@etablix.com · etablix.com",
   ],
 });
-const { p, rich, h2, bullet, note, table } = d;
+const { p, rich, h2, bullet, note, table, fillIn } = d;
 
 p("Date: " + ISSUE, { after: 240 });
 
@@ -77,10 +77,11 @@ table([2600, 5700], ["", ""], [
 h2("2.  Registered address and correspondence address");
 
 table([2600, 5700], ["", ""], [
-  ["Registered office", "[full registered office address, exactly as recorded at Companies House, including postcode]"],
-  ["Correspondence address", "[if different from the registered office; otherwise state: as above]"],
+  ["Registered office", "Groupe Nseya House, Kingstanding, Birmingham B44 8DJ, United Kingdom"],
+  ["Correspondence address", "As above."],
   ["Country of operation", "United Kingdom"],
 ]);
+fillIn("The registered office above is the form this business uses on its website, its letterhead and in its standing instructions. It was filled from that record on 31 December 2026 and has NOT been compared character for character with the Companies House register, which is not reachable from where this document is built. Confirm it against the register before this letter is issued to a procurement reader — an address that does not match the register is the same failure as a trading name that does not resolve there. Owner: Justin Ngolu Nseya.");
 
 /* ------------------------------------------------------------------ */
 h2("3.  Tax information");
